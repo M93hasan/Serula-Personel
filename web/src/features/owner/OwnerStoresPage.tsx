@@ -8,6 +8,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { LoadingSkeleton } from '@/components/shared/FeedbackStates';
 import { useToast } from '@/components/ui/ToastNotification';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { serulaService, isUsingDemoMode } from '@/services/serulaService';
 import { demoStore } from '@/services/demoStore';
 import type { StoreDto } from '@/types/api';
@@ -15,6 +16,8 @@ import type { StoreDto } from '@/types/api';
 export function OwnerStoresPage() {
   const { session } = useAuth();
   const { showToast } = useToast();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const queryClient = useQueryClient();
 
   const [editStore, setEditStore] = useState<StoreDto | null>(null);
@@ -34,7 +37,7 @@ export function OwnerStoresPage() {
     e.preventDefault();
     if (!editStore || !isUsingDemoMode()) return;
     demoStore.updateStore(editStore.id, { radiusMeters: radiusEdit });
-    showToast(`${editStore.name} güncellendi.`, 'success');
+    showToast(isAr ? `تم تحديث ${editStore.name}.` : `${editStore.name} güncellendi.`, 'success');
     setEditStore(null);
     void queryClient.invalidateQueries({ queryKey: ['stores'] });
   };
@@ -46,14 +49,17 @@ export function OwnerStoresPage() {
       id: `STR-${Date.now().toString().slice(-4)}`,
       name: newName.trim(),
       verified: 0,
-      address: newAddress.trim() || 'Adres bekleniyor',
+      address: newAddress.trim() || (isAr ? 'العنوان قيد الانتظار' : 'Adres bekleniyor'),
       normalHours: '10:00–22:00',
       fridayHours: '13:00–22:00',
       radiusMeters: 50,
       minStaff: 3,
       active: true,
     });
-    showToast('Yeni mağaza eklendi (Konum onaysız).', 'success');
+    showToast(
+      isAr ? 'تمت إضافة متجر جديد (الموقع غير مؤكد).' : 'Yeni mağaza eklendi (Konum onaysız).',
+      'success',
+    );
     setAddOpen(false);
     setNewName('');
     setNewAddress('');
@@ -63,12 +69,16 @@ export function OwnerStoresPage() {
   return (
     <div className="pb-6">
       <PageHeader
-        title="Mağaza Yönetimi"
-        subtitle={`${stores.length} Mağaza · Sınırsız şube desteği`}
+        title={isAr ? 'إدارة المتاجر' : 'Mağaza Yönetimi'}
+        subtitle={
+          isAr
+            ? `${stores.length} متاجر · دعم فروع غير محدود`
+            : `${stores.length} Mağaza · Sınırsız şube desteği`
+        }
         rightSlot={
           <ActionButton size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" />
-            Ekle
+            {isAr ? 'إضافة' : 'Ekle'}
           </ActionButton>
         }
       />
@@ -81,7 +91,11 @@ export function OwnerStoresPage() {
             <StatusCard
               key={st.id}
               title={st.name}
-              badgeText={st.verified === 1 ? 'Konum Doğrulanmış' : 'Konum Onaysız'}
+              badgeText={
+                st.verified === 1
+                  ? isAr ? 'الموقع موثق' : 'Konum Doğrulanmış'
+                  : isAr ? 'الموقع غير مؤكد' : 'Konum Onaysız'
+              }
               badgeIcon={
                 st.verified === 1 ? (
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -94,29 +108,39 @@ export function OwnerStoresPage() {
               <div className="space-y-1.5 text-xs">
                 <p className="flex items-start gap-1.5 text-[var(--text-secondary)]">
                   <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <span>{st.address ?? 'Adres girilmedi'}</span>
+                  <span>{st.address ?? (isAr ? 'لم يتم إدخال العنوان' : 'Adres girilmedi')}</span>
                 </p>
                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg-app)] p-2.5">
                   <div>
-                    <span className="text-[var(--text-secondary)]">Normal Saatler</span>
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'ساعات العمل العادية' : 'Normal Saatler'}
+                    </span>
                     <p className="font-semibold">{st.normalHours ?? '10:00–22:00'}</p>
                   </div>
                   <div>
-                    <span className="text-[var(--text-secondary)]">Cuma Saatleri</span>
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'ساعات الجمعة' : 'Cuma Saatleri'}
+                    </span>
                     <p className="font-semibold">{st.fridayHours ?? '13:00–22:00'}</p>
                   </div>
                   <div>
-                    <span className="text-[var(--text-secondary)]">GPS Yarıçapı</span>
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'نطاق GPS' : 'GPS Yarıçapı'}
+                    </span>
                     <p className="font-semibold">{st.radiusMeters ?? 50} m</p>
                   </div>
                   <div>
-                    <span className="text-[var(--text-secondary)]">Min. Kadro</span>
-                    <p className="font-semibold">{st.minStaff ?? 3} kişi</p>
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'الحد الأدنى للكادر' : 'Min. Kadro'}
+                    </span>
+                    <p className="font-semibold">
+                      {st.minStaff ?? 3} {isAr ? 'موظف' : 'kişi'}
+                    </p>
                   </div>
                 </div>
                 {st.ramadanHours && (
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    Ramazan Saatleri: {st.ramadanHours}
+                    {isAr ? `ساعات رمضان: ${st.ramadanHours}` : `Ramazan Saatleri: ${st.ramadanHours}`}
                   </p>
                 )}
               </div>
@@ -131,7 +155,7 @@ export function OwnerStoresPage() {
                 }}
               >
                 <Edit3 className="h-3.5 w-3.5" />
-                Mağaza Ayarlarını Düzenle
+                {isAr ? 'تعديل إعدادات المتجر' : 'Mağaza Ayarlarını Düzenle'}
               </ActionButton>
             </StatusCard>
           ))
@@ -141,11 +165,11 @@ export function OwnerStoresPage() {
       <BottomSheet
         open={editStore !== null}
         onClose={() => setEditStore(null)}
-        title={editStore ? `${editStore.name} · Ayarlar` : ''}
+        title={editStore ? `${editStore.name} · ${isAr ? 'الإعدادات' : 'Ayarlar'}` : ''}
       >
         <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
           <label className="block font-semibold">
-            GPS Doğrulama Yarıçapı (metre)
+            {isAr ? 'نطاق التحقق من GPS (متر)' : 'GPS Doğrulama Yarıçapı (metre)'}
             <input
               type="number"
               min={15}
@@ -156,39 +180,45 @@ export function OwnerStoresPage() {
             />
           </label>
           <p className="text-[var(--text-secondary)]">
-            Koordinatlar tahmin edilmez; sahada doğrulama yapılana kadar konum kontrolü kapalı kalır.
+            {isAr
+              ? 'لا يتم تخمين الإحداثيات؛ يبقى التحقق من الموقع معطلاً حتى يتم التأكيد ميدانياً.'
+              : 'Koordinatlar tahmin edilmez; sahada doğrulama yapılana kadar konum kontrolü kapalı kalır.'}
           </p>
           <ActionButton type="submit" fullWidth>
-            Değişiklikleri Kaydet
+            {t.actions.save}
           </ActionButton>
         </form>
       </BottomSheet>
 
-      <BottomSheet open={addOpen} onClose={() => setAddOpen(false)} title="Yeni Mağaza Ekle">
+      <BottomSheet
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title={isAr ? 'إضافة متجر جديد' : 'Yeni Mağaza Ekle'}
+      >
         <form onSubmit={handleAddStore} className="space-y-3 text-xs">
           <label className="block font-semibold">
-            Mağaza Adı
+            {isAr ? 'اسم المتجر' : 'Mağaza Adı'}
             <input
               type="text"
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Örn: DAHAB Sweifieh"
+              placeholder={isAr ? 'مثال: DAHAB الصويفية' : 'Örn: DAHAB Sweifieh'}
               className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-sm"
             />
           </label>
           <label className="block font-semibold">
-            Adres
+            {isAr ? 'العنوان' : 'Adres'}
             <input
               type="text"
               value={newAddress}
               onChange={(e) => setNewAddress(e.target.value)}
-              placeholder="Cadde, AVM, Şehir"
+              placeholder={isAr ? 'الشارع، المول، المدينة' : 'Cadde, AVM, Şehir'}
               className="mt-1 min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-sm"
             />
           </label>
           <ActionButton type="submit" fullWidth>
-            Mağaza Oluştur
+            {isAr ? 'إنشاء المتجر' : 'Mağaza Oluştur'}
           </ActionButton>
         </form>
       </BottomSheet>

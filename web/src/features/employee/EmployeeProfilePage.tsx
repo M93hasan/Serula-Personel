@@ -59,7 +59,7 @@ export function EmployeeProfilePage() {
           </div>
         </StatusCard>
 
-        <StatusCard title="Tema Tercihi">
+        <StatusCard title={lang === 'ar' ? 'المظهر' : 'Tema Tercihi'}>
           <div className="grid grid-cols-3 gap-2">
             {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
               <ActionButton
@@ -68,13 +68,23 @@ export function EmployeeProfilePage() {
                 size="sm"
                 onClick={() => setTheme(m)}
               >
-                {m === 'system' ? 'Sistem' : m === 'light' ? 'Açık' : 'Koyu'}
+                {m === 'system'
+                  ? lang === 'ar'
+                    ? 'النظام'
+                    : 'Sistem'
+                  : m === 'light'
+                    ? lang === 'ar'
+                      ? 'فاتح'
+                      : 'Açık'
+                    : lang === 'ar'
+                      ? 'داكن'
+                      : 'Koyu'}
               </ActionButton>
             ))}
           </div>
         </StatusCard>
 
-        <StatusCard title="Belgelerim">
+        <StatusCard title={lang === 'ar' ? 'مستنداتي' : 'Belgelerim'}>
           <div className="space-y-2 text-xs">
             {docs.map((doc) => (
               <div
@@ -98,14 +108,18 @@ export function EmployeeProfilePage() {
           </div>
         </StatusCard>
 
-        <StatusCard title="Hesap Güvenliği">
+        <StatusCard title={lang === 'ar' ? 'أمان الحساب' : 'Hesap Güvenliği'}>
           <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] mb-3">
             <Shield className="h-4 w-4 text-[var(--status-success)] shrink-0" />
-            <span>Oturumlar sunucu doğrulamalı ve şirket kapsamıyla izole edilmiştir.</span>
+            <span>
+              {lang === 'ar'
+                ? 'الجلسات محققة من الخادم ومعزولة حسب الشركة.'
+                : 'Oturumlar sunucu doğrulamalı ve şirket kapsamıyla izole edilmiştir.'}
+            </span>
           </div>
           <ActionButton variant="danger" fullWidth onClick={logout}>
             <LogOut className="h-4 w-4" />
-            Güvenli Çıkış
+            {t.actions.logout}
           </ActionButton>
         </StatusCard>
       </div>

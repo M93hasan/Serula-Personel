@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
+import { useLanguage } from '@/app/LanguageContext';
 
 export function EmptyState({
   title,
@@ -26,8 +27,9 @@ export function EmptyState({
 }
 
 export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
+  const { lang } = useLanguage();
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Yükleniyor">
+    <div className="space-y-3" aria-busy="true" aria-label={lang === 'ar' ? 'جاري التحميل' : 'Yükleniyor'}>
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
@@ -39,7 +41,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 export function ErrorState({
-  title = 'Bir hata oluştu',
+  title,
   message,
   onRetry,
 }: {
@@ -47,6 +49,9 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const { lang, t } = useLanguage();
+  const resolvedTitle = title ?? (lang === 'ar' ? 'حدث خطأ' : 'Bir hata oluştu');
+
   return (
     <div
       role="alert"
@@ -55,7 +60,7 @@ export function ErrorState({
       <div className="flex items-start gap-3">
         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-error)]" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">{title}</p>
+          <p className="text-sm font-semibold">{resolvedTitle}</p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">{message}</p>
           {onRetry && (
             <ActionButton
@@ -65,7 +70,7 @@ export function ErrorState({
               onClick={onRetry}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Tekrar Dene
+              {t.actions.retry}
             </ActionButton>
           )}
         </div>

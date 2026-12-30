@@ -8,6 +8,7 @@ import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState, LoadingSkeleton } from '@/components/shared/FeedbackStates';
 import { useToast } from '@/components/ui/ToastNotification';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { serulaService, isUsingDemoMode } from '@/services/serulaService';
 import { demoStore } from '@/services/demoStore';
 import { formatDateTR, formatTimeTR, generateIdempotencyKey } from '@/lib/utils';
@@ -16,6 +17,8 @@ import type { CorrectionDto } from '@/types/api';
 export function ManagerApprovalsPage() {
   const { session } = useAuth();
   const { showToast } = useToast();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const queryClient = useQueryClient();
 
   const [confirmTarget, setConfirmTarget] = useState<CorrectionDto | null>(null);
@@ -37,11 +40,14 @@ export function ManagerApprovalsPage() {
         { id: confirmTarget.id, revision: demoStore.isPeriodLocked() },
         generateIdempotencyKey(),
       );
-      showToast('Düzeltme talebi onaylandı.', 'success');
+      showToast(isAr ? 'تمت الموافقة على طلب التصحيح.' : 'Düzeltme talebi onaylandı.', 'success');
       setConfirmTarget(null);
       await queryClient.invalidateQueries({ queryKey: ['corrections'] });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Onay işlemi başarısız.', 'error');
+      showToast(
+        err instanceof Error ? err.message : isAr ? 'فشلت عملية الموافقة.' : 'Onay işlemi başarısız.',
+        'error',
+      );
     } finally {
       setApproving(false);
     }
@@ -49,17 +55,20 @@ export function ManagerApprovalsPage() {
 
   return (
     <div className="pb-6">
-      <PageHeader title="Onay Merkezi" subtitle={`${storeId} · Düzeltme ve izin talepleri`} />
+      <PageHeader
+        title={isAr ? 'مركز الموافقات' : 'Onay Merkezi'}
+        subtitle={isAr ? `${storeId} · طلبات التصحيح والإجازات` : `${storeId} · Düzeltme ve izin talepleri`}
+      />
 
       <div className="space-y-4 px-4 pt-4">
         <section className="space-y-2.5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            Puantaj ve Çıkış Düzeltmeleri
+            {isAr ? 'تصحيحات الدوام والخروج' : 'Puantaj ve Çıkış Düzeltmeleri'}
           </h2>
           {correctionsQuery.isLoading ? (
             <LoadingSkeleton rows={2} />
           ) : (correctionsQuery.data ?? []).length === 0 ? (
-            <EmptyState title="Düzeltme talebi yok" />
+            <EmptyState title={isAr ? 'لا توجد طلبات تصحيح' : 'Düzeltme talebi yok'} />
           ) : (
             (correctionsQuery.data ?? []).map((c) => {
               const isApproved = c.approved_event !== null;
@@ -67,7 +76,11 @@ export function ManagerApprovalsPage() {
                 <StatusCard
                   key={c.id}
                   title={c.personName ?? c.person}
-                  badgeText={isApproved ? 'Onaylandı' : 'Bekliyor'}
+                  badgeText={
+                    isApproved
+                      ? isAr ? 'معتمد' : 'Onaylandı'
+                      : isAr ? 'قيد الانتظار' : 'Bekliyor'
+                  }
                   badgeIcon={
                     isApproved ? (
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -79,12 +92,16 @@ export function ManagerApprovalsPage() {
                 >
                   <div className="space-y-1.5 text-xs">
                     <p>
-                      <span className="text-[var(--text-secondary)]">Önerilen Saat: </span>
+                      <span className="text-[var(--text-secondary)]">
+                        {isAr ? 'الوقت المقترح: ' : 'Önerilen Saat: '}
+                      </span>
                       <span className="font-semibold">
                         {formatDateTR(c.proposed)} {formatTimeTR(c.proposed)}
                       </span>
                     </p>
-                    <p className="text-[var(--text-secondary)]">Gerekçe: {c.reason}</p>
+                    <p className="text-[var(--text-secondary)]">
+                      {isAr ? 'السبب:' : 'Gerekçe:'} {c.reason}
+                    </p>
                   </div>
                   {!isApproved && !c.superseded && (
                     <div className="mt-3 flex gap-2">
@@ -95,7 +112,7 @@ export function ManagerApprovalsPage() {
                         onClick={() => setConfirmTarget(c)}
                       >
                         <Check className="h-4 w-4" />
-                        Onayla
+                        {t.actions.approve}
                       </ActionButton>
                     </div>
                   )}
@@ -107,10 +124,10 @@ export function ManagerApprovalsPage() {
 
         <section className="space-y-2.5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-            İzin Talepleri
+            {isAr ? 'طلبات الإجازة' : 'İzin Talepleri'}
           </h2>
           {leaves.length === 0 ? (
-            <EmptyState title="İzin talebi yok" />
+            <EmptyState title={isAr ? 'لا توجد طلبات إجازة' : 'İzin talebi yok'} />
           ) : (
             leaves.map((lv) => (
               <StatusCard
@@ -118,10 +135,10 @@ export function ManagerApprovalsPage() {
                 title={lv.personName}
                 badgeText={
                   lv.status === 'approved'
-                    ? 'Onaylandı'
+                    ? isAr ? 'معتمد' : 'Onaylandı'
                     : lv.status === 'rejected'
-                      ? 'Reddedildi'
-                      : 'Bekliyor'
+                      ? isAr ? 'مرفوض' : 'Reddedildi'
+                      : isAr ? 'قيد الانتظار' : 'Bekliyor'
                 }
                 tone={
                   lv.status === 'approved'
@@ -145,12 +162,12 @@ export function ManagerApprovalsPage() {
                       fullWidth
                       onClick={() => {
                         demoStore.updateLeaveStatus(lv.id, 'approved');
-                        showToast('İzin talebi onaylandı.', 'success');
+                        showToast(isAr ? 'تمت الموافقة على الإجازة.' : 'İzin talebi onaylandı.', 'success');
                         void queryClient.invalidateQueries({ queryKey: ['leaves'] });
                       }}
                     >
                       <Check className="h-4 w-4" />
-                      Onayla
+                      {t.actions.approve}
                     </ActionButton>
                     <ActionButton
                       variant="danger"
@@ -158,12 +175,12 @@ export function ManagerApprovalsPage() {
                       fullWidth
                       onClick={() => {
                         demoStore.updateLeaveStatus(lv.id, 'rejected');
-                        showToast('İzin talebi reddedildi.', 'info');
+                        showToast(isAr ? 'تم رفض طلب الإجازة.' : 'İzin talebi reddedildi.', 'info');
                         void queryClient.invalidateQueries({ queryKey: ['leaves'] });
                       }}
                     >
                       <X className="h-4 w-4" />
-                      Reddet
+                      {t.actions.reject}
                     </ActionButton>
                   </div>
                 )}
@@ -175,13 +192,15 @@ export function ManagerApprovalsPage() {
 
       <ConfirmationDialog
         open={confirmTarget !== null}
-        title="Düzeltme Onayı"
+        title={isAr ? 'تأكيد الموافقة على التصحيح' : 'Düzeltme Onayı'}
         description={
           confirmTarget
-            ? `${confirmTarget.personName ?? confirmTarget.person} için önerilen ${formatDateTR(confirmTarget.proposed)} ${formatTimeTR(confirmTarget.proposed)} kaydını onaylıyor musunuz? Onay puantaja işlenir.`
+            ? isAr
+              ? `هل توافق على سجل ${confirmTarget.personName ?? confirmTarget.person} بتاريخ ${formatDateTR(confirmTarget.proposed)} ${formatTimeTR(confirmTarget.proposed)}؟ سيتم اعتماده في سجل الدوام.`
+              : `${confirmTarget.personName ?? confirmTarget.person} için önerilen ${formatDateTR(confirmTarget.proposed)} ${formatTimeTR(confirmTarget.proposed)} kaydını onaylıyor musunuz? Onay puantaja işlenir.`
             : ''
         }
-        confirmLabel="Onayla"
+        confirmLabel={t.actions.approve}
         loading={approving}
         onConfirm={() => void handleApproveCorrection()}
         onCancel={() => setConfirmTarget(null)}

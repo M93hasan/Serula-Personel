@@ -8,6 +8,7 @@ import { SearchInput, FilterPanel } from '@/components/forms/FormControls';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState, LoadingSkeleton } from '@/components/shared/FeedbackStates';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { serulaService, isUsingDemoMode } from '@/services/serulaService';
 import { demoStore } from '@/services/demoStore';
 import type { PersonDto } from '@/types/api';
@@ -16,6 +17,8 @@ type DetailTab = 'general' | 'shifts' | 'timesheet' | 'leaves' | 'payroll' | 'ad
 
 export function OwnerStaffPage() {
   const { session } = useAuth();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const [search, setSearch] = useState('');
   const [storeFilter, setStoreFilter] = useState('ALL');
   const [activeFilter, setActiveFilter] = useState('active');
@@ -42,17 +45,24 @@ export function OwnerStaffPage() {
 
   return (
     <div className="pb-6">
-      <PageHeader title="Personel Yönetimi" subtitle="Tüm mağazalar · Geçmiş kayıtlar korunur" />
+      <PageHeader
+        title={isAr ? 'إدارة الموظفين' : 'Personel Yönetimi'}
+        subtitle={isAr ? 'جميع المتاجر · تُحفظ السجلات السابقة' : 'Tüm mağazalar · Geçmiş kayıtlar korunur'}
+      />
 
       <div className="space-y-3 px-4 pt-4">
-        <SearchInput value={search} onChange={setSearch} placeholder="Ad, soyad ile ara..." />
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={isAr ? 'ابحث بالاسم...' : 'Ad, soyad ile ara...'}
+        />
 
         <FilterPanel
-          ariaLabel="Mağaza filtresi"
+          ariaLabel={isAr ? 'تصفية المتجر' : 'Mağaza filtresi'}
           value={storeFilter}
           onChange={setStoreFilter}
           options={[
-            { value: 'ALL', label: 'Tümü' },
+            { value: 'ALL', label: isAr ? 'الكل' : 'Tümü' },
             { value: 'DAH-IRB', label: 'Irbid' },
             { value: 'DAH-MEC', label: 'Mecca Mall' },
             { value: 'DAH-ABD', label: 'Abdali Mall' },
@@ -60,20 +70,20 @@ export function OwnerStaffPage() {
         />
 
         <FilterPanel
-          ariaLabel="Aktiflik filtresi"
+          ariaLabel={isAr ? 'تصفية الحالة' : 'Aktiflik filtresi'}
           value={activeFilter}
           onChange={setActiveFilter}
           options={[
-            { value: 'active', label: 'Aktif' },
-            { value: 'inactive', label: 'İşten Ayrılan' },
-            { value: 'all', label: 'Hepsi' },
+            { value: 'active', label: isAr ? 'نشط' : 'Aktif' },
+            { value: 'inactive', label: isAr ? 'منتهي الخدمة' : 'İşten Ayrılan' },
+            { value: 'all', label: isAr ? 'الجميع' : 'Hepsi' },
           ]}
         />
 
         {peopleQuery.isLoading ? (
           <LoadingSkeleton rows={4} />
         ) : filtered.length === 0 ? (
-          <EmptyState title="Eşleşen personel yok" />
+          <EmptyState title={isAr ? 'لا يوجد موظفون مطابقون' : 'Eşleşen personel yok'} />
         ) : (
           <div className="space-y-2">
             {filtered.map((p) => (
@@ -84,17 +94,17 @@ export function OwnerStaffPage() {
                   setSelectedPerson(p);
                   setDetailTab('general');
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-left hover:bg-[var(--bg-muted)] cursor-pointer"
+                className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-start hover:bg-[var(--bg-muted)] cursor-pointer"
               >
                 <EmployeeAvatar name={p.name} size="md" />
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="truncate text-sm font-bold">{p.name}</p>
                   <p className="text-[var(--text-secondary)]">
-                    {p.title ?? 'Personel'} · {p.storeId}
-                    {p.tempStoreId ? ` (Geçici: ${p.tempStoreId})` : ''}
+                    {p.title ?? (p.role === 'owner' ? t.roles.owner : p.role === 'manager' ? t.roles.manager : t.roles.employee)} · {p.storeId}
+                    {p.tempStoreId ? ` (${isAr ? 'مؤقت:' : 'Geçici:'} ${p.tempStoreId})` : ''}
                   </p>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
+                <ChevronRight className="h-4 w-4 text-[var(--text-secondary)] shrink-0 rtl:rotate-180" />
               </button>
             ))}
           </div>
@@ -104,82 +114,86 @@ export function OwnerStaffPage() {
       <BottomSheet
         open={selectedPerson !== null}
         onClose={() => setSelectedPerson(null)}
-        title={selectedPerson?.name ?? 'Personel Detayı'}
+        title={selectedPerson?.name ?? (isAr ? 'تفاصيل الموظف' : 'Personel Detayı')}
       >
         {selectedPerson && (
           <div className="space-y-3 text-xs">
             <FilterPanel
-              ariaLabel="Personel detay sekmeleri"
+              ariaLabel={isAr ? 'تبويبات تفاصيل الموظف' : 'Personel detay sekmeleri'}
               value={detailTab}
               onChange={(v) => setDetailTab(v as DetailTab)}
               options={[
-                { value: 'general', label: 'Genel' },
-                { value: 'shifts', label: 'Vardiyalar' },
-                { value: 'timesheet', label: 'Puantaj' },
-                { value: 'leaves', label: 'İzinler' },
-                { value: 'payroll', label: 'Maaşlar' },
-                { value: 'advances', label: 'Avanslar' },
-                { value: 'docs', label: 'Belgeler' },
-                { value: 'audit', label: 'Geçmiş' },
+                { value: 'general', label: isAr ? 'عام' : 'Genel' },
+                { value: 'shifts', label: isAr ? 'المناوبات' : 'Vardiyalar' },
+                { value: 'timesheet', label: isAr ? 'الدوام' : 'Puantaj' },
+                { value: 'leaves', label: isAr ? 'الإجازات' : 'İzinler' },
+                { value: 'payroll', label: isAr ? 'الرواتب' : 'Maaşlar' },
+                { value: 'advances', label: isAr ? 'السلف' : 'Avanslar' },
+                { value: 'docs', label: isAr ? 'المستندات' : 'Belgeler' },
+                { value: 'audit', label: isAr ? 'السجل' : 'Geçmiş' },
               ]}
             />
 
             {detailTab === 'general' && (
               <StatusCard>
                 <div className="space-y-1.5">
-                  <p><span className="text-[var(--text-secondary)]">Personel No:</span> {selectedPerson.id}</p>
-                  <p><span className="text-[var(--text-secondary)]">Görev:</span> {selectedPerson.title ?? 'Personel'}</p>
-                  <p><span className="text-[var(--text-secondary)]">Mağaza:</span> {selectedPerson.storeId}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'الرقم الوظيفي:' : 'Personel No:'}</span> {selectedPerson.id}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'المسمى:' : 'Görev:'}</span> {selectedPerson.title ?? t.roles.employee}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'المتجر:' : 'Mağaza:'}</span> {selectedPerson.storeId}</p>
                   {selectedPerson.tempStoreId && (
-                    <p><span className="text-[var(--text-secondary)]">Geçici Görev:</span> {selectedPerson.tempStoreId} ({selectedPerson.tempAssignmentRange})</p>
+                    <p><span className="text-[var(--text-secondary)]">{isAr ? 'تكليف مؤقت:' : 'Geçici Görev:'}</span> {selectedPerson.tempStoreId} ({selectedPerson.tempAssignmentRange})</p>
                   )}
-                  <p><span className="text-[var(--text-secondary)]">Haftalık Süre:</span> {selectedPerson.weeklyHours ?? 48} saat</p>
-                  <p><span className="text-[var(--text-secondary)]">İşe Giriş:</span> {selectedPerson.hireDate ?? '—'}</p>
-                  <p><span className="text-[var(--text-secondary)]">Durum:</span> {selectedPerson.active === false ? 'İşten Ayrıldı (Arşiv)' : 'Aktif'}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'ساعات الأسبوع:' : 'Haftalık Süre:'}</span> {selectedPerson.weeklyHours ?? 48} {isAr ? 'ساعة' : 'saat'}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'تاريخ التعيين:' : 'İşe Giriş:'}</span> {selectedPerson.hireDate ?? '—'}</p>
+                  <p><span className="text-[var(--text-secondary)]">{isAr ? 'الحالة:' : 'Durum:'}</span> {selectedPerson.active === false ? (isAr ? 'منتهي الخدمة (أرشيف)' : 'İşten Ayrıldı (Arşiv)') : (isAr ? 'نشط' : 'Aktif')}</p>
                 </div>
               </StatusCard>
             )}
 
             {detailTab === 'shifts' && (
-              <StatusCard title="Vardiya Özeti">
-                <p>Planlanan vardiya: {selectedPerson.shiftLabel ?? '10:00–18:00'}</p>
+              <StatusCard title={isAr ? 'ملخص المناوبات' : 'Vardiya Özeti'}>
+                <p>{isAr ? 'المناوبة المخططة:' : 'Planlanan vardiya:'} {selectedPerson.shiftLabel ?? '10:00–18:00'}</p>
               </StatusCard>
             )}
 
             {detailTab === 'timesheet' && (
-              <StatusCard title="Puantaj Özeti">
-                <p>Bugün çalışma: {Math.round((selectedPerson.workedMs ?? 0) / 3600000)} saat</p>
+              <StatusCard title={isAr ? 'ملخص الدوام' : 'Puantaj Özeti'}>
+                <p>{isAr ? 'عمل اليوم:' : 'Bugün çalışma:'} {Math.round((selectedPerson.workedMs ?? 0) / 3600000)} {isAr ? 'ساعة' : 'saat'}</p>
               </StatusCard>
             )}
 
             {detailTab === 'leaves' && (
-              <StatusCard title="İzin Bakiyesi">
-                <p>Kalan yıllık izin: 11 gün · Kullanılan: 3 gün</p>
+              <StatusCard title={isAr ? 'رصيد الإجازات' : 'İzin Bakiyesi'}>
+                <p>{isAr ? 'المتبقي: 11 يوم · المستخدم: 3 أيام' : 'Kalan yıllık izin: 11 gün · Kullanılan: 3 gün'}</p>
               </StatusCard>
             )}
 
             {detailTab === 'payroll' && (
-              <StatusCard title="Onaylı Maaş">
+              <StatusCard title={isAr ? 'الراتب المعتمد' : 'Onaylı Maaş'}>
                 {payrollList.find((p) => p.personId === selectedPerson.id) ? (
                   <p>
-                    Onaylı Net:{' '}
+                    {isAr ? 'الصافي المعتمد:' : 'Onaylı Net:'}{' '}
                     {payrollList.find((p) => p.personId === selectedPerson.id)?.approvedNet.toFixed(2)}{' '}
                     JOD
                   </p>
                 ) : (
-                  <p className="text-[var(--text-secondary)]">Bu dönem için onaylı kayıt yok.</p>
+                  <p className="text-[var(--text-secondary)]">
+                    {isAr ? 'لا يوجد سجل معتمد لهذه الفترة.' : 'Bu dönem için onaylı kayıt yok.'}
+                  </p>
                 )}
               </StatusCard>
             )}
 
             {detailTab === 'advances' && (
-              <StatusCard title="Avans Kayıtları">
-                <p className="text-[var(--text-secondary)]">Avans hareketleri ödeme geçmişinde listelenir.</p>
+              <StatusCard title={isAr ? 'سجل السلف' : 'Avans Kayıtları'}>
+                <p className="text-[var(--text-secondary)]">
+                  {isAr ? 'تُعرض حركات السلف في سجل المدفوعات.' : 'Avans hareketleri ödeme geçmişinde listelenir.'}
+                </p>
               </StatusCard>
             )}
 
             {detailTab === 'docs' && (
-              <StatusCard title="Personel Belgeleri">
+              <StatusCard title={isAr ? 'مستندات الموظف' : 'Personel Belgeleri'}>
                 {docs.map((d) => (
                   <p key={d.id} className="py-1">• {d.title} ({d.sizeLabel})</p>
                 ))}
@@ -187,7 +201,7 @@ export function OwnerStaffPage() {
             )}
 
             {detailTab === 'audit' && (
-              <StatusCard title="İşlem Geçmişi">
+              <StatusCard title={isAr ? 'سجل العمليات' : 'İşlem Geçmişi'}>
                 {auditLogs.slice(0, 3).map((a) => (
                   <p key={a.id} className="py-1">• {a.action}: {a.target}</p>
                 ))}

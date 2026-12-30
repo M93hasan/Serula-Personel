@@ -9,6 +9,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState, LoadingSkeleton } from '@/components/shared/FeedbackStates';
 import { useToast } from '@/components/ui/ToastNotification';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { serulaService, isUsingDemoMode } from '@/services/serulaService';
 import { demoStore } from '@/services/demoStore';
 import { formatDateTR, formatDurationMs, formatTimeTR } from '@/lib/utils';
@@ -16,6 +17,8 @@ import { formatDateTR, formatDurationMs, formatTimeTR } from '@/lib/utils';
 export function EmployeeActionsPage() {
   const { session } = useAuth();
   const { showToast } = useToast();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<'history' | 'leaves' | 'payroll'>('history');
@@ -48,7 +51,7 @@ export function EmployeeActionsPage() {
   const handleLeaveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!leaveReason.trim()) {
-      showToast('Lütfen izin açıklaması girin.', 'warning');
+      showToast(isAr ? 'يرجى كتابة سبب الإجازة.' : 'Lütfen izin açıklaması girin.', 'warning');
       return;
     }
     if (isUsingDemoMode() && session) {
@@ -60,12 +63,12 @@ export function EmployeeActionsPage() {
         type: leaveType,
         typeLabel:
           leaveType === 'annual'
-            ? 'Yıllık İzin'
+            ? isAr ? 'إجازة سنوية' : 'Yıllık İzin'
             : leaveType === 'sick'
-              ? 'Hastalık İzni'
+              ? isAr ? 'إجازة مرضية' : 'Hastalık İzni'
               : leaveType === 'half_day'
-                ? 'Yarım Gün İzin'
-                : 'Ücretsiz İzin',
+                ? isAr ? 'إجازة نصف يوم' : 'Yarım Gün İzin'
+                : isAr ? 'إجازة بدون راتب' : 'Ücretsiz İzin',
         startDate: leaveStart.split('-').reverse().join('/'),
         endDate: leaveEnd.split('-').reverse().join('/'),
         halfDay: leaveHalfDay || leaveType === 'half_day',
@@ -73,7 +76,7 @@ export function EmployeeActionsPage() {
         status: 'pending',
         attachmentName: leaveAttachment || undefined,
       });
-      showToast('İzin talebi oluşturuldu.', 'success');
+      showToast(isAr ? 'تم إنشاء طلب الإجازة.' : 'İzin talebi oluşturuldu.', 'success');
       setLeaveOpen(false);
       setLeaveReason('');
       void queryClient.invalidateQueries({ queryKey: ['leaves'] });
@@ -82,17 +85,20 @@ export function EmployeeActionsPage() {
 
   return (
     <div className="pb-6">
-      <PageHeader title="İşlemler" subtitle="Çalışma geçmişi, izinler ve onaylı maaş" />
+      <PageHeader
+        title={t.nav.employee.actions}
+        subtitle={isAr ? 'سجل العمل والإجازات والراتب المعتمد' : 'Çalışma geçmişi, izinler ve onaylı maaş'}
+      />
 
       <div className="space-y-4 px-4 pt-4">
         <FilterPanel
-          ariaLabel="İşlem sekmeleri"
+          ariaLabel={isAr ? 'تبويبات العمليات' : 'İşlem sekmeleri'}
           value={tab}
           onChange={(v) => setTab(v as 'history' | 'leaves' | 'payroll')}
           options={[
-            { value: 'history', label: 'Çalışma Geçmişi' },
-            { value: 'leaves', label: 'İzinlerim' },
-            { value: 'payroll', label: 'Maaşım' },
+            { value: 'history', label: isAr ? 'سجل العمل' : 'Çalışma Geçmişi' },
+            { value: 'leaves', label: isAr ? 'إجازاتي' : 'İzinlerim' },
+            { value: 'payroll', label: isAr ? 'راتبي' : 'Maaşım' },
           ]}
         />
 
@@ -100,7 +106,7 @@ export function EmployeeActionsPage() {
           <div className="space-y-4">
             <DatePicker
               id="history-date-filter"
-              label="Tarih Filtresi"
+              label={isAr ? 'تصفية حسب التاريخ' : 'Tarih Filtresi'}
               value={dateFilter}
               onChange={setDateFilter}
             />
@@ -110,8 +116,12 @@ export function EmployeeActionsPage() {
             ) : (
               <>
                 <StatusCard
-                  title="Aylık Puantaj Özeti"
-                  badgeText={timesheetQuery.data?.locked ? 'Dönem Kilitli' : 'Açık Dönem'}
+                  title={isAr ? 'ملخص الدوام الشهري' : 'Aylık Puantaj Özeti'}
+                  badgeText={
+                    timesheetQuery.data?.locked
+                      ? isAr ? 'الفترة مغلقة' : 'Dönem Kilitli'
+                      : isAr ? 'فترة مفتوحة' : 'Açık Dönem'
+                  }
                   badgeIcon={timesheetQuery.data?.locked ? <Lock className="h-3 w-3" /> : undefined}
                   tone={timesheetQuery.data?.locked ? 'warning' : 'info'}
                 >
@@ -121,18 +131,19 @@ export function EmployeeActionsPage() {
                         <span className="text-[var(--text-secondary)]">
                           {day.split('-').reverse().join('/')}
                         </span>
-                        <p className="mt-0.5 font-semibold">{formatDurationMs(ms)}</p>
+                        <p className="mt-0.5 font-semibold">{formatDurationMs(ms, lang)}</p>
                         <p className="text-[11px] text-[var(--text-secondary)]">
-                          Mola: {formatDurationMs(timesheetQuery.data?.breaks?.[day] ?? 0)}
+                          {isAr ? 'استراحة:' : 'Mola:'}{' '}
+                          {formatDurationMs(timesheetQuery.data?.breaks?.[day] ?? 0, lang)}
                         </p>
                       </div>
                     ))}
                   </div>
                 </StatusCard>
 
-                <StatusCard title="Düzeltme Geçmişi">
+                <StatusCard title={isAr ? 'سجل التصحيحات' : 'Düzeltme Geçmişi'}>
                   {(correctionsQuery.data ?? []).length === 0 ? (
-                    <EmptyState title="Düzeltme kaydı yok" />
+                    <EmptyState title={isAr ? 'لا توجد سجلات تصحيح' : 'Düzeltme kaydı yok'} />
                   ) : (
                     <div className="space-y-2.5">
                       {(correctionsQuery.data ?? []).map((c) => (
@@ -141,7 +152,10 @@ export function EmployeeActionsPage() {
                           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-xs"
                         >
                           <div className="flex items-center justify-between font-semibold">
-                            <span>Önerilen: {formatDateTR(c.proposed)} {formatTimeTR(c.proposed)}</span>
+                            <span>
+                              {isAr ? 'المقترح:' : 'Önerilen:'} {formatDateTR(c.proposed)}{' '}
+                              {formatTimeTR(c.proposed)}
+                            </span>
                             <span
                               className={
                                 c.approved_event
@@ -149,7 +163,9 @@ export function EmployeeActionsPage() {
                                   : 'text-[var(--status-warning)]'
                               }
                             >
-                              {c.approved_event ? 'Onaylandı' : 'Bekliyor'}
+                              {c.approved_event
+                                ? isAr ? 'معتمد' : 'Onaylandı'
+                                : isAr ? 'قيد الانتظار' : 'Bekliyor'}
                             </span>
                           </div>
                           <p className="mt-1 text-[var(--text-secondary)]">{c.reason}</p>
@@ -165,30 +181,32 @@ export function EmployeeActionsPage() {
 
         {tab === 'leaves' && (
           <div className="space-y-4">
-            <StatusCard title="İzin Bakiyesi">
+            <StatusCard title={isAr ? 'رصيد الإجازات' : 'İzin Bakiyesi'}>
               <div className="grid grid-cols-2 gap-3 text-center">
                 <div className="rounded-xl bg-[var(--bg-app)] p-3">
-                  <p className="text-xl font-bold text-[var(--accent-primary)]">11 gün</p>
-                  <p className="text-xs text-[var(--text-secondary)]">Kalan Yıllık İzin</p>
+                  <p className="text-xl font-bold text-[var(--accent-primary)]">
+                    {isAr ? '11 يوم' : '11 gün'}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {isAr ? 'الإجازة السنوية المتبقية' : 'Kalan Yıllık İzin'}
+                  </p>
                 </div>
                 <div className="rounded-xl bg-[var(--bg-app)] p-3">
-                  <p className="text-xl font-bold">3 gün</p>
-                  <p className="text-xs text-[var(--text-secondary)]">Kullanılan İzin</p>
+                  <p className="text-xl font-bold">{isAr ? '3 أيام' : '3 gün'}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {isAr ? 'الإجازات المستخدمة' : 'Kullanılan İzin'}
+                  </p>
                 </div>
               </div>
-              <ActionButton
-                fullWidth
-                className="mt-3"
-                onClick={() => setLeaveOpen(true)}
-              >
+              <ActionButton fullWidth className="mt-3" onClick={() => setLeaveOpen(true)}>
                 <Plus className="h-4 w-4" />
-                Yeni İzin Talebi
+                {isAr ? 'طلب إجازة جديد' : 'Yeni İzin Talebi'}
               </ActionButton>
             </StatusCard>
 
-            <StatusCard title="İzin Taleplerim">
+            <StatusCard title={isAr ? 'طلبات إجازتي' : 'İzin Taleplerim'}>
               {leaves.length === 0 ? (
-                <EmptyState title="İzin talebi bulunmuyor" />
+                <EmptyState title={isAr ? 'لا توجد طلبات إجازة' : 'İzin talebi bulunmuyor'} />
               ) : (
                 <div className="space-y-2.5">
                   {leaves.map((lv) => (
@@ -205,16 +223,17 @@ export function EmployeeActionsPage() {
                             <Clock className="h-3.5 w-3.5 text-[var(--status-warning)]" />
                           )}
                           {lv.status === 'approved'
-                            ? 'Onaylandı'
+                            ? isAr ? 'معتمد' : 'Onaylandı'
                             : lv.status === 'rejected'
-                              ? 'Reddedildi'
+                              ? isAr ? 'مرفوض' : 'Reddedildi'
                               : lv.status === 'cancelled'
-                                ? 'İptal Edildi'
-                                : 'Bekliyor'}
+                                ? isAr ? 'ملغى' : 'İptal Edildi'
+                                : isAr ? 'قيد الانتظار' : 'Bekliyor'}
                         </span>
                       </div>
                       <p className="mt-1 text-[var(--text-secondary)]">
-                        {lv.startDate} – {lv.endDate} {lv.halfDay ? '(Yarım Gün)' : ''}
+                        {lv.startDate} – {lv.endDate}{' '}
+                        {lv.halfDay ? (isAr ? '(نصف يوم)' : '(Yarım Gün)') : ''}
                       </p>
                       <p className="mt-1">{lv.reason}</p>
                       {lv.status === 'pending' && (
@@ -224,11 +243,14 @@ export function EmployeeActionsPage() {
                           className="mt-2"
                           onClick={() => {
                             demoStore.updateLeaveStatus(lv.id, 'cancelled');
-                            showToast('İzin talebi iptal edildi.', 'info');
+                            showToast(
+                              isAr ? 'تم إلغاء طلب الإجازة.' : 'İzin talebi iptal edildi.',
+                              'info',
+                            );
                             void queryClient.invalidateQueries({ queryKey: ['leaves'] });
                           }}
                         >
-                          Talebi İptal Et
+                          {isAr ? 'إلغاء الطلب' : 'Talebi İptal Et'}
                         </ActionButton>
                       )}
                     </div>
@@ -243,72 +265,99 @@ export function EmployeeActionsPage() {
           <div className="space-y-4">
             {!payrollRecord ? (
               <EmptyState
-                title="Onaylı maaş dökümü henüz yok"
-                description="Maaş hesaplamaları yalnızca sunucu ve muhasebe onayı sonrası görüntülenir."
+                title={isAr ? 'لا يوجد كشف راتب معتمد بعد' : 'Onaylı maaş dökümü henüz yok'}
+                description={
+                  isAr
+                    ? 'تُعرض حسابات الرواتب فقط بعد موافقة الخادم والمحاسبة.'
+                    : 'Maaş hesaplamaları yalnızca sunucu ve muhasebe onayı sonrası görüntülenir.'
+                }
               />
             ) : (
-              <>
-                <StatusCard
-                  title={`Aralık 2026 Maaş Özeti (${payrollRecord.currency})`}
-                  badgeText={payrollRecord.locked ? 'Kilitli & Onaylı' : 'Onaylı'}
-                  tone="success"
-                >
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-[var(--text-secondary)]">Onaylanmış Maaş</span>
-                      <span className="font-semibold">
-                        {payrollRecord.approvedNet.toFixed(2)} {payrollRecord.currency}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--text-secondary)]">Fazla Mesai</span>
-                      <span className="font-semibold">
-                        +{payrollRecord.overtimeAmount.toFixed(2)} {payrollRecord.currency}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--text-secondary)]">Ek Ödemeler</span>
-                      <span className="font-semibold">
-                        +{payrollRecord.allowances.toFixed(2)} {payrollRecord.currency}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[var(--text-secondary)]">Avanslar & Kesintiler</span>
-                      <span className="font-semibold text-[var(--status-error)]">
-                        -{(payrollRecord.advances + payrollRecord.deductions).toFixed(2)}{' '}
-                        {payrollRecord.currency}
-                      </span>
-                    </div>
-                    <div className="border-t border-[var(--border-subtle)] pt-2 flex justify-between font-bold text-sm">
-                      <span>Ödenen / Kalan Bakiye</span>
-                      <span>
-                        {payrollRecord.paidAmount.toFixed(2)} /{' '}
-                        {payrollRecord.remainingBalance.toFixed(2)} {payrollRecord.currency}
-                      </span>
-                    </div>
+              <StatusCard
+                title={
+                  isAr
+                    ? `ملخص راتب ديسمبر 2026 (${payrollRecord.currency})`
+                    : `Aralık 2026 Maaş Özeti (${payrollRecord.currency})`
+                }
+                badgeText={
+                  payrollRecord.locked
+                    ? isAr ? 'مغلق ومعتمد' : 'Kilitli & Onaylı'
+                    : isAr ? 'معتمد' : 'Onaylı'
+                }
+                tone="success"
+              >
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'الراتب المعتمد' : 'Onaylanmış Maaş'}
+                    </span>
+                    <span className="font-semibold">
+                      {payrollRecord.approvedNet.toFixed(2)} {payrollRecord.currency}
+                    </span>
                   </div>
-                  <ActionButton
-                    variant="secondary"
-                    size="sm"
-                    fullWidth
-                    className="mt-4"
-                    onClick={() => showToast('Dijital maaş dökümü PDF önizlemesi hazır (Demo).', 'info')}
-                  >
-                    <FileText className="h-4 w-4" />
-                    Dijital Maaş Dökümünü (PDF) Görüntüle
-                  </ActionButton>
-                </StatusCard>
-              </>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'العمل الإضافي' : 'Fazla Mesai'}
+                    </span>
+                    <span className="font-semibold">
+                      +{payrollRecord.overtimeAmount.toFixed(2)} {payrollRecord.currency}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'البدلات الإضافية' : 'Ek Ödemeler'}
+                    </span>
+                    <span className="font-semibold">
+                      +{payrollRecord.allowances.toFixed(2)} {payrollRecord.currency}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">
+                      {isAr ? 'السلف والخصومات' : 'Avanslar & Kesintiler'}
+                    </span>
+                    <span className="font-semibold text-[var(--status-error)]">
+                      -{(payrollRecord.advances + payrollRecord.deductions).toFixed(2)}{' '}
+                      {payrollRecord.currency}
+                    </span>
+                  </div>
+                  <div className="border-t border-[var(--border-subtle)] pt-2 flex justify-between font-bold text-sm">
+                    <span>{isAr ? 'المدفوع / الرصيد المتبقي' : 'Ödenen / Kalan Bakiye'}</span>
+                    <span>
+                      {payrollRecord.paidAmount.toFixed(2)} /{' '}
+                      {payrollRecord.remainingBalance.toFixed(2)} {payrollRecord.currency}
+                    </span>
+                  </div>
+                </div>
+                <ActionButton
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  className="mt-4"
+                  onClick={() =>
+                    showToast(
+                      isAr ? 'معاينة كشف الراتب PDF جاهزة.' : 'Dijital maaş dökümü PDF önizlemesi hazır (Demo).',
+                      'info',
+                    )
+                  }
+                >
+                  <FileText className="h-4 w-4" />
+                  {isAr ? 'عرض كشف الراتب الرقمي (PDF)' : 'Dijital Maaş Dökümünü (PDF) Görüntüle'}
+                </ActionButton>
+              </StatusCard>
             )}
           </div>
         )}
       </div>
 
-      <BottomSheet open={leaveOpen} onClose={() => setLeaveOpen(false)} title="Yeni İzin Talebi">
+      <BottomSheet
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        title={isAr ? 'طلب إجازة جديد' : 'Yeni İzin Talebi'}
+      >
         <form onSubmit={handleLeaveSubmit} className="space-y-3">
           <div>
             <label htmlFor="lv-type" className="mb-1 block text-xs font-semibold">
-              İzin Türü
+              {isAr ? 'نوع الإجازة' : 'İzin Türü'}
             </label>
             <select
               id="lv-type"
@@ -316,15 +365,15 @@ export function EmployeeActionsPage() {
               onChange={(e) => setLeaveType(e.target.value as typeof leaveType)}
               className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-sm"
             >
-              <option value="annual">Yıllık İzin</option>
-              <option value="sick">Hastalık İzni</option>
-              <option value="half_day">Yarım Gün İzin</option>
-              <option value="unpaid">Ücretsiz İzin</option>
+              <option value="annual">{isAr ? 'إجازة سنوية' : 'Yıllık İzin'}</option>
+              <option value="sick">{isAr ? 'إجازة مرضية' : 'Hastalık İzni'}</option>
+              <option value="half_day">{isAr ? 'إجازة نصف يوم' : 'Yarım Gün İzin'}</option>
+              <option value="unpaid">{isAr ? 'إجازة بدون راتب' : 'Ücretsiz İzin'}</option>
             </select>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <DatePicker id="lv-start" label="Başlangıç" value={leaveStart} onChange={setLeaveStart} />
-            <DatePicker id="lv-end" label="Bitiş" value={leaveEnd} onChange={setLeaveEnd} />
+            <DatePicker id="lv-start" label={isAr ? 'البداية' : 'Başlangıç'} value={leaveStart} onChange={setLeaveStart} />
+            <DatePicker id="lv-end" label={isAr ? 'النهاية' : 'Bitiş'} value={leaveEnd} onChange={setLeaveEnd} />
           </div>
           <label className="flex items-center gap-2 text-xs font-medium min-h-[36px]">
             <input
@@ -333,11 +382,11 @@ export function EmployeeActionsPage() {
               onChange={(e) => setLeaveHalfDay(e.target.checked)}
               className="h-4 w-4"
             />
-            Yarım gün izin olarak işle
+            {isAr ? 'تسجيل كإجازة نصف يوم' : 'Yarım gün izin olarak işle'}
           </label>
           <div>
             <label htmlFor="lv-reason" className="mb-1 block text-xs font-semibold">
-              Açıklama
+              {isAr ? 'التوضيح' : 'Açıklama'}
             </label>
             <textarea
               id="lv-reason"
@@ -349,7 +398,7 @@ export function EmployeeActionsPage() {
           </div>
           <div>
             <label htmlFor="lv-file" className="mb-1 block text-xs font-semibold">
-              Belge Eki (Opsiyonel)
+              {isAr ? 'إرفاق مستند (اختياري)' : 'Belge Eki (Opsiyonel)'}
             </label>
             <input
               id="lv-file"
@@ -359,7 +408,7 @@ export function EmployeeActionsPage() {
             />
           </div>
           <ActionButton type="submit" fullWidth>
-            İzin Talebi Gönder
+            {isAr ? 'إرسال طلب الإجازة' : 'İzin Talebi Gönder'}
           </ActionButton>
         </form>
       </BottomSheet>

@@ -34,7 +34,8 @@ import type { PunchAction } from '@/types/api';
 
 export function EmployeeHomePage() {
   const { session } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { busy, locating, lastFix, hasPendingRetry, executePunch } = useGeolocationPunch();
@@ -201,12 +202,12 @@ export function EmployeeHomePage() {
                 </div>
                 <div>
                   <span className="text-[var(--text-secondary)]">{t.employeeHome.workedDuration}</span>
-                  <p className="mt-0.5 font-semibold">{formatDurationMs(workedMs)}</p>
+                  <p className="mt-0.5 font-semibold">{formatDurationMs(workedMs, lang)}</p>
                 </div>
                 <div>
                   <span className="text-[var(--text-secondary)]">{t.employeeHome.breakRemaining}</span>
                   <p className="mt-0.5 font-semibold">
-                    {formatDurationMs(today?.totalBreakMs ?? 0)} / {formatDurationMs(remainingMs)}
+                    {formatDurationMs(today?.totalBreakMs ?? 0, lang)} / {formatDurationMs(remainingMs, lang)}
                   </p>
                 </div>
               </div>
@@ -338,23 +339,29 @@ export function EmployeeHomePage() {
         onClose={() => {
           if (!busy) setGpsSheetOpen(false);
         }}
-        title="GPS Konum Doğrulama"
+        title={isAr ? 'التحقق من موقع GPS' : 'GPS Konum Doğrulama'}
       >
         <div className="space-y-4">
           <div className="rounded-xl bg-[var(--bg-app)] p-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Mağaza:</span>
+              <span className="text-[var(--text-secondary)]">{isAr ? 'المتجر:' : 'Mağaza:'}</span>
               <span className="font-semibold">{currentStore?.name ?? activeStoreId}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">Konum Durumu:</span>
+              <span className="text-[var(--text-secondary)]">{isAr ? 'حالة الموقع:' : 'Konum Durumu:'}</span>
               <span className="font-semibold">
-                {currentStore?.verified === 1 ? 'Doğrulanmış Mağaza' : 'Konum Onaysız (PIN_REQUIRED)'}
+                {currentStore?.verified === 1
+                  ? isAr
+                    ? 'متجر موثق'
+                    : 'Doğrulanmış Mağaza'
+                  : isAr
+                    ? 'الموقع غير مؤكد (PIN_REQUIRED)'
+                    : 'Konum Onaysız (PIN_REQUIRED)'}
               </span>
             </div>
             {lastFix && (
               <div className="mt-1.5 flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">GPS Doğruluğu:</span>
+                <span className="text-[var(--text-secondary)]">{isAr ? 'دقة GPS:' : 'GPS Doğruluğu:'}</span>
                 <span className="font-semibold">±{lastFix.accuracy} m</span>
               </div>
             )}
@@ -363,7 +370,7 @@ export function EmployeeHomePage() {
           {locating && (
             <div className="flex items-center gap-2.5 rounded-xl bg-[var(--status-info-bg)] p-3 text-xs font-medium text-[var(--status-info)]">
               <Clock className="h-4 w-4 animate-spin shrink-0" />
-              <span>Konum doğrulanıyor, lütfen bekleyin...</span>
+              <span>{isAr ? 'جاري التحقق من الموقع، يرجى الانتظار...' : 'Konum doğrulanıyor, lütfen bekleyin...'}</span>
             </div>
           )}
 
@@ -375,7 +382,7 @@ export function EmployeeHomePage() {
               <div className="flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold">Doğrulama Başarısız</p>
+                  <p className="font-semibold">{isAr ? 'فشل التحقق' : 'Doğrulama Başarısız'}</p>
                   <p className="mt-1">{gpsError}</p>
                 </div>
               </div>
@@ -385,7 +392,7 @@ export function EmployeeHomePage() {
           {isUsingDemoMode() && (
             <div className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
               <label htmlFor="gps-sim-select" className="block font-semibold mb-1">
-                Demo GPS Senaryosu Simüle Et:
+                {isAr ? 'محاكاة سيناريو GPS (تجريبي):' : 'Demo GPS Senaryosu Simüle Et:'}
               </label>
               <select
                 id="gps-sim-select"
@@ -393,12 +400,12 @@ export function EmployeeHomePage() {
                 onChange={(e) => demoStore.setGpsSimulation(e.target.value as GpsSimulationMode)}
                 className="min-h-[40px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] px-2 text-xs"
               >
-                <option value="valid">Geçerli Konum (Sınır İçi)</option>
-                <option value="outside">Sınır Dışı (OUTSIDE)</option>
-                <option value="low_accuracy">Yetersiz Doğruluk (LOW_ACCURACY)</option>
-                <option value="stale_fix">Eski Konum (STALE_FIX)</option>
-                <option value="invalid_fix">Geçersiz Konum (INVALID_FIX)</option>
-                <option value="network_error">İnternet Kesintisi (NETWORK_ERROR)</option>
+                <option value="valid">{isAr ? 'موقع صالح (داخل النطاق)' : 'Geçerli Konum (Sınır İçi)'}</option>
+                <option value="outside">{isAr ? 'خارج النطاق (OUTSIDE)' : 'Sınır Dışı (OUTSIDE)'}</option>
+                <option value="low_accuracy">{isAr ? 'دقة غير كافية (LOW_ACCURACY)' : 'Yetersiz Doğruluk (LOW_ACCURACY)'}</option>
+                <option value="stale_fix">{isAr ? 'موقع قديم (STALE_FIX)' : 'Eski Konum (STALE_FIX)'}</option>
+                <option value="invalid_fix">{isAr ? 'موقع غير صالح (INVALID_FIX)' : 'Geçersiz Konum (INVALID_FIX)'}</option>
+                <option value="network_error">{isAr ? 'انقطاع الإنترنت (NETWORK_ERROR)' : 'İnternet Kesintisi (NETWORK_ERROR)'}</option>
               </select>
             </div>
           )}
@@ -412,7 +419,11 @@ export function EmployeeHomePage() {
                 onClick={() => void handleAction(lastPunchAction, hasPendingRetry())}
               >
                 <RefreshCw className="h-4 w-4" />
-                {hasPendingRetry() ? 'Aynı Anahtarla Tekrar Gönder' : 'Tekrar Dene'}
+                {hasPendingRetry()
+                  ? isAr
+                    ? 'إعادة الإرسال بنفس المفتاح'
+                    : 'Aynı Anahtarla Tekrar Gönder'
+                  : t.actions.retry}
               </ActionButton>
             )}
             <ActionButton
@@ -424,7 +435,7 @@ export function EmployeeHomePage() {
               }}
             >
               <FileEdit className="h-4 w-4" />
-              Gerekçeli Düzeltme Talebi Aç
+              {t.employeeHome.createCorrection}
             </ActionButton>
           </div>
         </div>
@@ -434,12 +445,12 @@ export function EmployeeHomePage() {
       <BottomSheet
         open={correctionOpen}
         onClose={() => setCorrectionOpen(false)}
-        title="Gerekçeli Düzeltme Talebi"
+        title={t.actions.requestCorrection}
       >
         <form onSubmit={handleCorrectionSubmit} className="space-y-4">
           <div>
             <label htmlFor="corr-time" className="mb-1 block text-xs font-semibold">
-              Önerilen Çıkış / İşlem Saati (24 Saat)
+              {isAr ? 'الوقت المقترح (24 ساعة)' : 'Önerilen Çıkış / İşlem Saati (24 Saat)'}
             </label>
             <input
               id="corr-time"
@@ -451,19 +462,19 @@ export function EmployeeHomePage() {
           </div>
           <div>
             <label htmlFor="corr-reason" className="mb-1 block text-xs font-semibold">
-              Gerekçe (Zorunlu)
+              {isAr ? 'السبب (إلزامي)' : 'Gerekçe (Zorunlu)'}
             </label>
             <textarea
               id="corr-reason"
               rows={3}
               value={correctionReason}
               onChange={(e) => setCorrectionReason(e.target.value)}
-              placeholder="Örn: Kapanış sırasında çıkış yapmayı unuttum."
+              placeholder={isAr ? 'مثال: نسيت تسجيل الخروج عند إغلاق المتجر.' : 'Örn: Kapanış sırasında çıkış yapmayı unuttum.'}
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] p-3 text-sm"
             />
           </div>
           <ActionButton type="submit" fullWidth loading={correctionSubmitting}>
-            Talebi Gönder
+            {isAr ? 'إرسال الطلب' : 'Talebi Gönder'}
           </ActionButton>
         </form>
       </BottomSheet>

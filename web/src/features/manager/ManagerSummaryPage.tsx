@@ -8,10 +8,13 @@ import { StoreSelector } from '@/components/shared/StoreSelector';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { LoadingSkeleton } from '@/components/shared/FeedbackStates';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { serulaService } from '@/services/serulaService';
 
 export function ManagerSummaryPage() {
   const { session } = useAuth();
+  const { t, lang } = useLanguage();
+  const isAr = lang === 'ar';
   const navigate = useNavigate();
   const [storeId, setStoreId] = useState('');
 
@@ -53,17 +56,13 @@ export function ManagerSummaryPage() {
   return (
     <div className="pb-6">
       <PageHeader
-        title="Müdür Özeti"
-        subtitle={activeStore?.name ?? 'Yetkili Mağaza'}
+        title={isAr ? 'ملخص المدير' : 'Müdür Özeti'}
+        subtitle={activeStore?.name ?? (isAr ? 'المتجر المصرح به' : 'Yetkili Mağaza')}
       />
 
       <div className="space-y-4 px-4 pt-4">
         {stores.length > 0 && (
-          <StoreSelector
-            stores={stores}
-            value={activeStoreId}
-            onChange={setStoreId}
-          />
+          <StoreSelector stores={stores} value={activeStoreId} onChange={setStoreId} />
         )}
 
         {peopleQuery.isLoading ? (
@@ -71,34 +70,38 @@ export function ManagerSummaryPage() {
         ) : (
           <>
             <StatusCard
-              title="Günlük Personel Özeti"
-              badgeText={`Min. Kadro: ${activeStore?.minStaff ?? 4}`}
+              title={isAr ? 'ملخص الموظفين اليومي' : 'Günlük Personel Özeti'}
+              badgeText={
+                isAr
+                  ? `الحد الأدنى: ${activeStore?.minStaff ?? 4}`
+                  : `Min. Kadro: ${activeStore?.minStaff ?? 4}`
+              }
               tone="info"
             >
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-xl bg-[var(--bg-app)] p-2.5">
                   <p className="text-lg font-bold">{counts.total}</p>
-                  <p className="text-[var(--text-secondary)]">Toplam</p>
+                  <p className="text-[var(--text-secondary)]">{isAr ? 'الإجمالي' : 'Toplam'}</p>
                 </div>
                 <div className="rounded-xl bg-[var(--status-success-bg)] p-2.5 text-[var(--status-success)]">
                   <p className="text-lg font-bold">{counts.working}</p>
-                  <p>Çalışıyor</p>
+                  <p>{t.liveStatus.working}</p>
                 </div>
                 <div className="rounded-xl bg-[var(--status-warning-bg)] p-2.5 text-[var(--status-warning)]">
                   <p className="text-lg font-bold">{counts.onBreak}</p>
-                  <p>Molada</p>
+                  <p>{t.liveStatus.on_break}</p>
                 </div>
                 <div className="rounded-xl bg-[var(--status-error-bg)] p-2.5 text-[var(--status-error)]">
                   <p className="text-lg font-bold">{counts.late}</p>
-                  <p>Geç Kaldı</p>
+                  <p>{t.liveStatus.late}</p>
                 </div>
                 <div className="rounded-xl bg-[var(--bg-app)] p-2.5">
                   <p className="text-lg font-bold">{counts.expected}</p>
-                  <p className="text-[var(--text-secondary)]">Bekleniyor</p>
+                  <p className="text-[var(--text-secondary)]">{t.liveStatus.expected}</p>
                 </div>
                 <div className="rounded-xl bg-[var(--status-info-bg)] p-2.5 text-[var(--status-info)]">
                   <p className="text-lg font-bold">{counts.onLeave}</p>
-                  <p>İzinli</p>
+                  <p>{t.liveStatus.on_leave}</p>
                 </div>
               </div>
               <ActionButton
@@ -109,13 +112,15 @@ export function ManagerSummaryPage() {
                 onClick={() => navigate('/manager/staff')}
               >
                 <Users className="h-4 w-4" />
-                Canlı Personel Durumunu Gör
+                {isAr ? 'عرض حالة الموظفين المباشرة' : 'Canlı Personel Durumunu Gör'}
               </ActionButton>
             </StatusCard>
 
             <StatusCard
-              title="Bekleyen Onaylar"
-              badgeText={`${pendingCorrections.length} Bekliyor`}
+              title={isAr ? 'الطلبات المعلقة' : 'Bekleyen Onaylar'}
+              badgeText={
+                isAr ? `${pendingCorrections.length} قيد الانتظار` : `${pendingCorrections.length} Bekliyor`
+              }
               tone={pendingCorrections.length > 0 ? 'warning' : 'neutral'}
             >
               {pendingCorrections.length > 0 ? (
@@ -126,31 +131,37 @@ export function ManagerSummaryPage() {
                       <p className="mt-0.5 text-[var(--text-secondary)]">{c.reason}</p>
                     </div>
                   ))}
-                  <ActionButton
-                    fullWidth
-                    size="sm"
-                    onClick={() => navigate('/manager/approvals')}
-                  >
+                  <ActionButton fullWidth size="sm" onClick={() => navigate('/manager/approvals')}>
                     <CheckSquare className="h-4 w-4" />
-                    Onay Merkezine Git
+                    {isAr ? 'الانتقال إلى مركز الموافقات' : 'Onay Merkezine Git'}
                   </ActionButton>
                 </div>
               ) : (
-                <p className="text-xs text-[var(--text-secondary)]">Bekleyen onay bulunmuyor.</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {isAr ? 'لا توجد طلبات بانتظار الموافقة.' : 'Bekleyen onay bulunmuyor.'}
+                </p>
               )}
             </StatusCard>
 
             {!session?.payroll && (
               <div className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
                 <Lock className="h-4 w-4 shrink-0" />
-                <span>Ek maaş yetkisi tanımlı olmadığından ücret verileri gizlidir.</span>
+                <span>
+                  {isAr
+                    ? 'بيانات الرواتب مخفية لعدم توفر صلاحية إضافية للرواتب.'
+                    : 'Ek maaş yetkisi tanımlı olmadığından ücret verileri gizlidir.'}
+                </span>
               </div>
             )}
 
             {activeStore?.verified === 0 && (
               <div className="flex items-center gap-2 rounded-2xl border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warning)]">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>Bu mağazanın GPS pini henüz sahada doğrulanmamıştır.</span>
+                <span>
+                  {isAr
+                    ? 'لم يتم التحقق من موقع GPS لهذا المتجر ميدانياً بعد.'
+                    : 'Bu mağazanın GPS pini henüz sahada doğrulanmamıştır.'}
+                </span>
               </div>
             )}
           </>

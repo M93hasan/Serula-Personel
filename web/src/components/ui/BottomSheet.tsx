@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '@/app/LanguageContext';
 
 interface BottomSheetProps {
   open: boolean;
@@ -11,6 +12,7 @@ interface BottomSheetProps {
 export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -49,7 +51,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={t.actions.close}
             className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-[var(--bg-muted)] text-[var(--text-secondary)] cursor-pointer"
           >
             <X className="h-5 w-5" />

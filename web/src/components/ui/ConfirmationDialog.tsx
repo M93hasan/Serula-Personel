@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { ActionButton } from './ActionButton';
+import { useLanguage } from '@/app/LanguageContext';
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -17,8 +18,8 @@ export function ConfirmationDialog({
   open,
   title,
   description,
-  confirmLabel = 'Onayla',
-  cancelLabel = 'Vazgeç',
+  confirmLabel,
+  cancelLabel,
   variant = 'primary',
   loading = false,
   onConfirm,
@@ -27,6 +28,9 @@ export function ConfirmationDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descId = useId();
+  const { lang } = useLanguage();
+  const resolvedConfirm = confirmLabel ?? (lang === 'ar' ? 'تأكيد' : 'Onayla');
+  const resolvedCancel = cancelLabel ?? (lang === 'ar' ? 'تراجع' : 'Vazgeç');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -61,7 +65,7 @@ export function ConfirmationDialog({
           disabled={loading}
           onClick={onCancel}
         >
-          {cancelLabel}
+          {resolvedCancel}
         </ActionButton>
         <ActionButton
           variant={variant === 'danger' ? 'danger' : 'primary'}
@@ -69,7 +73,7 @@ export function ConfirmationDialog({
           loading={loading}
           onClick={onConfirm}
         >
-          {confirmLabel}
+          {resolvedConfirm}
         </ActionButton>
       </div>
     </dialog>

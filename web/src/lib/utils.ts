@@ -32,11 +32,14 @@ export function formatDateTimeTR(utcMs: number, zone = APP_TIMEZONE): string {
   return `${formatDateTR(utcMs, zone)} ${formatTimeTR(utcMs, zone)}`;
 }
 
-export function formatDurationMs(ms: number): string {
+export function formatDurationMs(ms: number, lang: 'tr' | 'ar' = 'tr'): string {
   const safe = Math.max(0, Math.floor(ms));
   const totalMinutes = Math.floor(safe / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  if (lang === 'ar') {
+    return `${hours} س ${String(minutes).padStart(2, '0')} د`;
+  }
   return `${hours} sa ${String(minutes).padStart(2, '0')} dk`;
 }
 
