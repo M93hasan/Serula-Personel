@@ -3,6 +3,7 @@ import { demoStore } from '@/services/demoStore';
 import { serializeEventBody, ApiClientError } from '@/services/apiClient';
 import { getErrorMessage } from '@/locales';
 import { formatDateTR, formatTimeTR } from '@/lib/utils';
+import { parsePersonnelCsv } from '@/lib/csvImport';
 
 describe('Ajan 1 API Contract & DemoStore Isolation', () => {
   beforeEach(() => {
@@ -55,5 +56,23 @@ describe('Ajan 1 API Contract & DemoStore Isolation', () => {
       fix: { lat: 32.5, lon: 35.8, accuracy: 10, sampled: Date.now() },
     });
     expect(() => demoStore.postEvent(body, 'idem-pin-1')).toThrowError('Mağaza konumu henüz doğrulanmadı.');
+  });
+
+  it('parses store-grouped Google Sheets CSV format cleanly', () => {
+    const sampleCsv = [
+      'DAHAB Irbid,',
+      'mudur ,Test Manager',
+      'personal ,Test Emp 1',
+      ',Test Emp 2',
+      'DAHAB Mecca Mall,',
+      'personal ,Test Emp 3',
+    ].join('\n');
+    const parsed = parsePersonnelCsv(sampleCsv);
+    expect(parsed).toEqual([
+      { storeId: 'DAH-IRB', role: 'manager', name: 'Test Manager' },
+      { storeId: 'DAH-IRB', role: 'employee', name: 'Test Emp 1' },
+      { storeId: 'DAH-IRB', role: 'employee', name: 'Test Emp 2' },
+      { storeId: 'DAH-MEC', role: 'employee', name: 'Test Emp 3' },
+    ]);
   });
 });

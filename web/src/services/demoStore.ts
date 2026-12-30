@@ -546,6 +546,32 @@ class DemoStore {
       person.active = person.active === false ? true : false;
     }
   }
+
+  public importUsersAdmin(
+    companyId: string,
+    rows: Array<{ storeId: string; role: SessionResponse['role']; name: string }>,
+  ): number {
+    const session = this.getSession();
+    if (session.role !== 'admin' && session.role !== 'owner') {
+      throw new ApiClientError('FORBIDDEN', 403);
+    }
+    const list = this.peopleByCompany[companyId] ?? [];
+    let added = 0;
+    for (const r of rows) {
+      const id = `${r.storeId.toLowerCase()}_${r.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now().toString().slice(-3)}`;
+      list.push({
+        id,
+        name: r.name,
+        role: r.role,
+        storeId: r.storeId,
+        active: true,
+        liveStatus: 'expected',
+      });
+      added++;
+    }
+    this.peopleByCompany[companyId] = list;
+    return added;
+  }
 }
 
 export const demoStore = new DemoStore();
