@@ -1,3 +1,4 @@
+import { report,csv } from './reports.ts'
 import { operations } from './operations.ts'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { createHash } from 'node:crypto'
@@ -42,7 +43,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
           .filter(s=>day(Number(s.starts))<=day(now) && day(Number(s.ends)-1)>=day(now))
         return {date:day(now),week:sunday(now),shifts,allowed,activeStore:allowed.includes('start')?null:current?.store}
       }
-      if(!['/people','/corrections','/timesheet'].includes(path))
+      if(!['/people','/corrections','/timesheet','/reports'].includes(path))
         return operations(db,c,me,actor.role,now,url,null,manages)
       const store=url.searchParams.get('store')
       check(store && (manages(store)||assigned(me,store,now)),'FORBIDDEN')
@@ -52,6 +53,12 @@ export function handler(db:DatabaseSync, clock=Date.now) {
       if(path==='/corrections') return all(
         'SELECT id,person,proposed,reason,requested,approved_event,superseded,rejected FROM corrections WHERE company=? AND store=? AND (? OR person=?)',
         c,store,Number(manages(store)),me)
+      const range={starts:Number(url.searchParams.get('starts')??0),ends:Number(url.searchParams.get('ends')??4102444800000)}
+      if(path==='/reports') {
+        const ids=manages(store)?all('SELECT DISTINCT person FROM assignments WHERE company=? AND store=? AND starts<? AND ends>? ORDER BY person',c,store,range.ends,range.starts):[{person:me}]
+        const rows=ids.map(r=>({person:r.person,...report(db,c,String(r.person),store,range,now)}))
+        return url.searchParams.get('format')==='csv'?csv(rows):rows
+      }
       if(path==='/timesheet') {
         const id=url.searchParams.get('person')??me
         check(id===me || manages(store),'FORBIDDEN')
@@ -65,7 +72,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
             target[date]=(target[date]??0)+ms
         }
         const planned=all('SELECT starts,ends FROM shifts WHERE company=? AND person=? AND store=? AND state=\'published\'',c,id,store)
-        return {events,planned,work,breaks,incomplete:!!events.length && events.at(-1)?.action!=='end'}
+        return {events,planned,work,breaks,summary:report(db,c,id,store,range,now),incomplete:!!events.length && events.at(-1)?.action!=='end'}
       }
       throw new Problem('NOT_FOUND')
     }
@@ -147,9 +154,18 @@ export function handler(db:DatabaseSync, clock=Date.now) {
       check(valid(),"FORBIDDEN")
       const result=execute(principal,new URL(request.url),body,request.headers.get('Idempotency-Key'))
       db.exec('COMMIT')
+      if(typeof result==='string') return new Response(result,{headers:{
+        'Content-Type':'text/csv;charset=utf-8','Cache-Control':'no-store','Content-Disposition':'attachment; filename="report.csv"'}})
       return reply(result)
     } catch(err) {
       if(db.isTransaction) db.exec('ROLLBACK')
+      if(err instanceof Problem && new URL(request.url).pathname==='/events' &&
+        ['LOW_ACCURACY','STALE_FIX','OUTSIDE','PIN_REQUIRED','INVALID_FIX'].includes(err.message)) {
+        try {
+          run("INSERT INTO audit(company,actor,store,at,operation,details) VALUES(?,?,?,?,'gps.denied',?)",
+            principal.company,principal.id,body.store,clock(),JSON.stringify({error:err.message}))
+        } catch { return reply({error:'INTERNAL'},500) }
+      }
       if(!(err instanceof Problem)) return reply({error:'INTERNAL'},500)
       const code=err.message
       return reply({error:code},code==='FORBIDDEN'?403:code==='NOT_FOUND'?404:
