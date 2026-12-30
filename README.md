@@ -76,3 +76,15 @@ Brüt/net ücret yöntemi, resmi bordro kapsamı, fazla mesai ve mola kuralları
 
 ## 18. Cloudflare yayın planı (öneri)
 GitHub bağlantısı, Workers veya Pages ile web yayını, Workers API, D1 ilişkisel veritabanı ve gerekirse özel erişimli R2 belge depolaması değerlendirilecektir. Önerilen alan adı: personel.serula.site; kesin kullanıcı onayı ve DNS uygunluğu bekleniyor. Test ve üretim ortamları ayrılacak, gizli anahtarlar repoya yazılmayacak. HTTPS, erişim kontrolü, yedekleme ve yayın öncesi test zorunlu. Bu bölüm yalnızca planlamadır; Cloudflare kurulumu, DNS değişikliği, kodlama ve yayın henüz yapılmayacaktır.
+
+## 19. Operasyonel yönetim ve güvenilirlik
+- Mağaza çalışma saatleri: mağaza bazında haftanın günlerine göre açılış/kapanış, istisnai günler ve minimum personel ihtiyacı; vardiya planı bu kurallarla doğrulanır.
+- Resmî tatil takvimi: Türkiye'deki tatiller ve yarım günler, yıllık güncelleme ve yetkili düzeltme; ücret etkisi muhasebeci onaylı kurallarla hesaplanır.
+- Devamlılık göstergeleri: zamanında giriş, vardiya uyumu ve devamsızlık; onaylı izinler ayrı değerlendirilir, satış veya prim ölçülmez. Otomatik disiplin veya ücret kesintisi yapılmaz.
+- Duyuru merkezi: şirket, mağaza veya yetkili çalışan grubu bazında duyuru, yayın tarihi, okunma durumu ve bildirim.
+- Dijital maaş dökümü: çalışan yalnızca kendi onaylı aylık dökümünü görüntüler; teslim alındı kaydı ödeme kanıtı veya yasal haklardan feragat anlamına gelmez.
+- Akıllı uyarılar: eksik giriş/çıkış, vardiya çakışması, yetersiz personel, fazla mesai ve dinlenme ihlali riski; yetkili yöneticilere bildirim ve tekrar kontrolü.
+- Düzenli otomatik yedekleme: şifreli ve erişim kontrollü yedekler, saklama süresi, geri yükleme testleri ve felaket kurtarma planı; kesin sıklık altyapı seçiminde belirlenir.
+
+## 20. Çoklu şirket desteği
+İlk kullanım tek işletmenin üç mağazasıdır. Mimari, ileride farklı işletmelerin bağımsız şirket hesapları açabilmesine uygun tasarlanacaktır. Her mağaza, personel, vardiya, maaş, belge, bildirim ve denetim kaydı şirket kimliğiyle ilişkilendirilir. Sunucu her istekte şirket üyeliğini ve rolü doğrular; şirketler arası veri erişimi varsayılan olarak engellenir. Dosya depolama, raporlar ve yedekler de şirket bazında izole edilir. Otomatik testler farklı şirketlerin birbirlerinin verilerini okuyamadığını veya değiştiremediğini doğrular. Abonelik, ödeme altyapısı ve ticari paketler ilk sürümün zorunlu kapsamı değildir; ayrıca onaylanacaktır. Bu ek gereksinimler yalnızca planlama belgesine işlenmiştir; geliştirme ve yayın için açık kullanıcı talimatı beklenir.
