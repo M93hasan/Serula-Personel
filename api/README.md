@@ -1,11 +1,18 @@
-# Serula Personel · API ilk teslimi (#1)
+# Serula Personel · Backend geliştirme sürümü
 
-Node 24 ile depo kökünde `node --test api/test/*.test.ts` çalıştırın. Ek paket gerekmez. Testler geçici SQLite veritabanını kendileri kurar. Gerçek personel ve konum verisi kullanmayın.
+Node 24.24 ile depo kökünden çalıştırın. Ek paket gerekmez. Yalnız sentetik kayıt kullanın. Veritabanını depo dışında tutun.
 
-## Entegrasyon sınırı
+```bash
+export PERSONNEL_DB="$(mktemp -d)/test.sqlite"
+node api/local.ts demo
+node api/local.ts serve
+```
 
-Boş yerel SQLite veritabanında `db/migrations/0001_core.sql` bir kez uygulanır.
-`handler(db)(request, principal)` bir Fetch Response döndürür. Kimlik sağlayıcısı henüz seçilmedi. Sunucu, doğruladığı oturumdan elde ettiği `{company,id}` değerini veya oturum yoksa null vermelidir. Tarayıcıdan gelen başlık, sorgu ve gövdeyi principal olarak kullanmayın. Dış erişime açmadan önce oturum, istek boyutu, CSRF ve hız sınırı katmanlarını tamamlayın. Bu yerel adaptör Node SQLite kullanır. Workers/D1 için işlem modeli ayrıca doğrulanmalıdır.
+İlk komut grubunda demo bir defalık davet kodunu terminale yazar. Kodu paylaşmayın. Sunucu 127.0.0.1 port 8787 üzerinde dinler. Aynı kaynağı kullanan bir geliştirme proxy’si üzerinden bağlanın. POST /auth/redeem ile kodu ve en az 12 karakterlik yeni parolayı gönderin. POST /auth/login için DAHAB ve demo@example.test kullanın. Örnekler [OpenAPI](docs/openapi.yaml) içinde.
+
+Yeni şirket ve sahibi için `node api/local.ts company COMPANY PERSON EMAIL`, kayıtlı kişi için davet veya sıfırlama kodu üretmek üzere `node api/local.ts invite COMPANY PERSON EMAIL` kullanılır. Ortam değişkenini aynı veritabanına ayarlayın. Hatalı denemeden sonra demo komutunu tekrarlamak yerine davet kullanın.
+
+`node --test api/test/*.test.ts` geçici veritabanları kurar. [Entegrasyon durumu](docs/INTEGRATION_STATUS.md) ve [API sözleşmesi](docs/API_CONTRACT.md) kapsamı açıklar. gateway dış HTTP isteklerini doğrular. handler yalnız güvenilir sunucu içi kullanıma ayrılmıştır.
 
 ## Erişim matrisi
 
@@ -16,7 +23,7 @@ Boş yerel SQLite veritabanında `db/migrations/0001_core.sql` bir kez uygulanı
 | Puantaj ve talep okuma | Kendi kaydı ve aktif atama | Yetkili mağaza | Kendi şirketi |
 | Başkasının talebini onaylama | Hayır | Yetkili mağaza | Kendi şirketi |
 | Kilitli dönemde revizyon | Hayır | Hayır | Açık revizyon işareti ile |
-| Maaş | Bu sürümde veri dönmez | Ek yetki bilgisi | Yetki bilgisi |
+| Maaş | Kendi kayıtları | Kendisi ve özel izinle mağaza | Şirketi |
 
 Şirket + kişi ve şirket + mağaza bileşik anahtarlardır. Atamalar başlangıç dahil, bitiş hariçtir. Vardiyalar planı, olaylar gerçekleşeni tutar. Düzeltme son olaya bağlanır. Onay ayrı bir çıkış olayı ekler. İlk kayıt korunur. Araya normal işlem girerse talep geçersizleşir (superseded). Kilit şirket ve ay bazındadır. Yetkili onay ilgili kilitlerin sürümünü artırır. Olaydaki revision alanı revizyon göstergesidir.
 
@@ -44,11 +51,7 @@ POST için JSON ve her yeni işlemde farklı `Idempotency-Key` (1–100 harf, ra
 | /corrections | `{"proposed":1798642800000,"reason":"Unuttum"}` | `{"id":1}` |
 | /approve | `{"id":1,"revision":true}` | `{"seq":4,"at":1798642800000}` |
 
-start → pause → resume → end veya start → end. Mola tekrarlanabilir. start ve end için anlık konum gereklidir. Konum koordinatları olay tablosuna yazılmaz. Örnek koordinatlar yalnız test içindir. Irbid, Mecca Mall ve Abdali Mall için README §22 geçerlidir. Saha onayına kadar verified=0 kalır. Geçici GPS eşikleri 60 saniye ve en fazla 30 m veya daha küçükse mağaza yarıçapıdır. Sınır dahildir. 50 m varsayılanı değiştirilebilir.
+start → pause → resume → end veya start → end. Mola tekrarlanabilir. start ve end için anlık konum gereklidir. Konum koordinatları olay tablosuna yazılmaz. Örnek koordinatlar yalnız test içindir. Irbid, Mecca Mall ve Abdali Mall için README §22 geçerlidir. Saha onayına kadar verified=0 kalır. Geçici GPS eşikleri varsayılan 60 saniye ve en fazla 30 m veya daha küçükse mağaza yarıçapıdır. Sınır dahildir. 50 m varsayılanı değiştirilebilir.
 
 Hata biçimi `{"error":"OUTSIDE"}`. 401 UNAUTHENTICATED, 403 FORBIDDEN, 409 BAD_SEQUENCE / KEY_REUSED / LOCKED / STALE_REQUEST / PENDING, 422 PIN_REQUIRED / INVALID_FIX / STALE_FIX / LOW_ACCURACY / OUTSIDE / INVALID_CORRECTION / INVALID_KEY. Kesintide başarı göstermeyin.
 
-## Kalan işler
-
-- P0 kapsamında kimlik sağlayıcı, mağaza ve vardiya yönetimi, izin kayıtları, dönem kapatma, diğer düzeltme türleri ve saha doğrulaması bekliyor. Ücretli mola, izin, çakışma ve yarım gün tatil örnekleri rules.ts içinde test edilir. Henüz canlı takvime ve puantaj API’sine bağlı değildir.
-- P1 sırası vardiya önerileri, uyarılar, belge erişimi, yedekten dönüş testi, raporlar ve ödeme geçmişi. Bordro ülkesi, para birimi, net/brüt ve muhasebe kuralları onay bekliyor. Maaş hesaplanmaz.
