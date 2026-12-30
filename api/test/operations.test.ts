@@ -44,7 +44,7 @@ function client(db,now=start) {
   let n=0
   return async (path:string,id='m',body?:object,status=200)=>{
     const r=await serve(new Request('https://test.invalid'+path,body?{
-      method:'POST',headers:{'Idempotency-Key':String(++n)},body:JSON.stringify(body)}:{}),{company:'DAHAB',id})
+      method:'POST',headers:{'Idempotency-Key':now+'-'+(++n)},body:JSON.stringify(body)}:{}),{company:'DAHAB',id})
     const value=await r.json()
     assert.equal(r.status,status,path+' '+JSON.stringify(value))
     return value
@@ -168,4 +168,20 @@ test('manual visit and missing break require review; closing requires pay and ov
   await call('/periods','o',{month,overtimeReviewed:true,reason:'reviewed'})
   assert.equal(db.prepare('SELECT count(*) n FROM period_snapshots').get().n,1)
   await call('/amendments','e',{store,kind:'visit',starts:start,ends:start+hour,reason:'test'},409)
+})
+test('live web contract scopes the owner list, status and open break duration',async t=>{
+  const db=fixture(t)
+  const call=client(db)
+  assert.equal((await call('/people?store=','o')).length,4)
+  await call('/people?store=','m',undefined,403)
+  await call('/people?store=','e',undefined,403)
+  db.exec("UPDATE stores SET lat=0,lon=0,verified=1 WHERE id='DAH-MEC'")
+  await call('/events','e',{store,action:'start',fix:{lat:0,lon:0,sampled:start,accuracy:1}})
+  const later=client(db,start+hour)
+  await later('/events','e',{store,action:'pause'})
+  const query=client(db,start+hour+30000)
+  const today=await query('/today','e')
+  assert.equal(today.currentState,'on_break')
+  assert.equal(today.totalBreakMs,30000)
+  assert.equal((await query('/people?store='+store,'m')).find(p=>p.id==='e').liveStatus,'on_break')
 })

@@ -35,17 +35,39 @@ export function handler(db:DatabaseSync, clock=Date.now) {
     const path=url.pathname
     if(!body) {
       if(path==='/session') return {company:c,id:me,role:actor.role,zone,
+        ...one('SELECT p.name,c.name AS companyName,c.currency FROM people p JOIN companies c ON c.id=p.company WHERE p.company=? AND p.id=?',c,me),
         payroll:owner || (actor.role==='manager' && actor.payroll===1)}
       if(path==='/stores') return all('SELECT id,name,verified,active,address,map,hours,minimum,radius,age,accuracy FROM stores WHERE company=?',c)
         .filter(s=>owner || (s.active && assigned(me,String(s.id),now)))
       if(path==='/today') {
         const shifts=all('SELECT store,starts,ends FROM shifts WHERE company=? AND person=? AND state=\'published\'',c,me)
           .filter(s=>day(Number(s.starts))<=day(now) && day(Number(s.ends)-1)>=day(now))
-        return {date:day(now),week:sunday(now),shifts,allowed,activeStore:allowed.includes('start')?null:current?.store}
+        const open=!!current&&current.action!=='end'
+        const first=open?one<{at:number}>("SELECT at FROM events WHERE company=? AND person=? AND action='start' ORDER BY at DESC LIMIT 1",c,me):null
+        const visits=first?all('SELECT action,at FROM events WHERE company=? AND person=? AND at>=? ORDER BY at',c,me,first.at):[]
+        const totalBreakMs=visits.reduce((total,v,i)=>total+(v.action==='pause'?Number(visits[i+1]?.at??now)-Number(v.at):0),0)
+        const currentState=open?(current?.action==='pause'?'on_break':'working'):
+          current&&day(current.at)===day(now)?'clocked_out':'not_started'
+        return {date:day(now),week:sunday(now),shifts,allowed,activeStore:open?current?.store:null,
+          serverTimeMs:now,actualStartMs:first?.at??null,currentState,totalBreakMs}
       }
       if(!['/people','/corrections','/timesheet','/reports'].includes(path))
         return operations(db,c,me,actor.role,now,url,null,manages)
       const store=url.searchParams.get('store')
+      if(path==='/people' && (store||owner) && (owner||manages(store!))) {
+        const records=all(`SELECT p.id,p.name,p.role,p.active,
+          (SELECT a.store FROM assignments a WHERE a.company=p.company AND a.person=p.id AND a.starts<=? AND a.ends>?
+            AND (?='' OR a.store=?) ORDER BY a.starts DESC,a.store LIMIT 1) AS storeId
+          FROM people p WHERE p.company=? AND p.active=1`,now,now,store||'',store||'',c)
+        return records.filter(p=>!store||p.storeId).map(p=>{
+          const id=String(p.id),event=last(id)
+          const onDuty=event && (!store||event.store===store) && event.action!=='end'
+          const off=one("SELECT 1 FROM requests WHERE company=? AND person=? AND (?='' OR store=?) AND status='approved' AND starts<=? AND ends>?",c,id,store||'',store||'',now,now)
+          const missed=one("SELECT 1 FROM shifts s WHERE company=? AND person=? AND (?='' OR store=?) AND state='published' AND starts<? AND ends>? AND NOT EXISTS (SELECT 1 FROM events e WHERE e.company=s.company AND e.person=s.person AND e.store=s.store AND action='start' AND at>=s.starts AND at<s.ends)",c,id,store||'',store||'',now,now)
+          return {...p,active:true,storeId:onDuty?event.store:p.storeId,
+            liveStatus:onDuty?(event.action==='pause'?'on_break':'working'):off?'on_leave':missed?'late':'expected'}
+        })
+      }
       check(store && (manages(store)||assigned(me,store,now)),'FORBIDDEN')
       if(path==='/people') return all(
         'SELECT id,name FROM people WHERE company=? AND active=1',c)
