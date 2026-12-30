@@ -124,7 +124,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
     return result
   }
 
-  return async (request:Request,principal:Principal|null)=>{
+  return async (request:Request,principal:Principal|null,valid=()=>true)=>{
     const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}})
     if(!principal) return reply({error:'UNAUTHENTICATED'},401)
     if(!['GET','POST'].includes(request.method)) return reply({error:'METHOD'},405)
@@ -133,6 +133,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
     if(write && (!body || typeof body!=='object' || Array.isArray(body))) return reply({error:'INVALID_BODY'},400)
     try {
       db.exec(write?'BEGIN IMMEDIATE':'BEGIN')
+      check(valid(),"FORBIDDEN")
       const result=execute(principal,new URL(request.url),body,request.headers.get('Idempotency-Key'))
       db.exec('COMMIT')
       return reply(result)
@@ -145,3 +146,4 @@ export function handler(db:DatabaseSync, clock=Date.now) {
     }
   }
 }
+
