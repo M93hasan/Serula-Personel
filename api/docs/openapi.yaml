@@ -1,0 +1,1622 @@
+openapi: 3.1.0
+info:
+  title: Serula Personel
+  version: 0.2.0
+  description: Node yerel API. Worker yalnız /session, /events ve /documents destekler.
+    Belgeler yalnız Worker üzerinde.
+servers:
+- url: http://127.0.0.1:8787
+security:
+- bearer: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+paths:
+  /auth/login:
+    post:
+      summary: Açık · auth/login
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                token: <secret>
+                expires: 1799006400000
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              company: DAHAB
+              email: demo@example.test
+              password: <password>
+  /auth/redeem:
+    post:
+      summary: Açık · auth/redeem
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: &id001
+                ok: true
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              ticket: <ticket>
+              password: <new-password>
+  /auth/password:
+    post:
+      summary: Oturum sahibi · auth/password
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id001
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              current: <password>
+              password: <new-password>
+  /auth/logout:
+    post:
+      summary: Oturum sahibi · auth/logout
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id001
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example: {}
+  /auth/logout-all:
+    post:
+      summary: Oturum sahibi · auth/logout-all
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id001
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example: {}
+  /auth/sessions:
+    get:
+      summary: Oturum sahibi · auth/sessions
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: &id002 []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+  /session:
+    get:
+      summary: Oturum sahibi · session
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                company: DAHAB
+                id: e
+                role: employee
+                zone: Asia/Amman
+                payroll: false
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+  /stores:
+    get:
+      summary: Oturum sahibi · stores
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id002
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: İşletme sahibi · stores
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                store: DAH-MEC
+                verified: 0
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              name: Example
+              hours:
+              - &id003
+                - 600
+                - 1320
+              - *id003
+              - *id003
+              - *id003
+              - *id003
+              - *id003
+              - *id003
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /today:
+    get:
+      summary: Oturum sahibi · today
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                date: '2027-01-03'
+                shifts: []
+                allowed:
+                - start
+                activeStore: null
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+  /companies:
+    get:
+      summary: Oturum sahibi · companies
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: DAHAB
+                zone: Asia/Amman
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: İşletme sahibi · companies
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: DAHAB
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              name: Test
+              restMinutes: 0
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /settings:
+    get:
+      summary: Oturum sahibi · settings
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: DAHAB
+                zone: Asia/Amman
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: İşletme sahibi · settings
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: DAHAB
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              name: Test
+              restMinutes: 0
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /people:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · people
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · people
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                person: e
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              name: Test
+              role: employee
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /assignments:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · assignments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · assignments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                store: DAH-MEC
+                person: e
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              starts: 1798963200000
+              ends: 1798970400000
+              person: e
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /shifts:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · shifts
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Yetkili müdür veya sahip · shifts
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                saved: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              starts: 1798963200000
+              ends: 1798970400000
+              person: e
+              state: draft
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /leave:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · leave
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Oturum sahibi · leave
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                status: pending
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              starts: 1798963200000
+              ends: 1798970400000
+              kind: annual
+              reason: İzin
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /holidays:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · holidays
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · holidays
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              starts: 1798963200000
+              ends: 1798970400000
+              kind: half
+              name: Örnek
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /corrections:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · corrections
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Oturum sahibi · corrections
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              proposed: 1798970400000
+              reason: Eksik çıkış
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /amendments:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · amendments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Kendi kayıtları veya yetkili mağaza · amendments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              starts: 1798963200000
+              ends: 1798970400000
+              kind: visit
+              reason: Unutuldu
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /shift-swaps:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · shift-swaps
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Oturum sahibi / Yetkili müdür veya sahip · shift-swaps
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                status: pending
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              action: request
+              other: x
+              starts: 1798963200000
+              otherStart: 1798970400000
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /approvals:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · approvals
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                leave: []
+                corrections: []
+                amendments: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Kendi kayıtları veya yetkili mağaza · approvals
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                status: approved
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              type: leave
+              action: approve
+              id: 1
+              reason: Uygun
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /timesheet:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · timesheet
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                work: {}
+                breaks: {}
+                events: []
+                planned: []
+                incomplete: false
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: starts
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: ends
+        in: query
+        required: false
+        schema:
+          type: integer
+  /reports:
+    get:
+      summary: Kendi kayıtları veya yetkili mağaza · reports
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+            text/csv:
+              schema:
+                type: string
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: starts
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: ends
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+  /dashboard/manager:
+    get:
+      summary: Yetkili müdür veya sahip · dashboard/manager
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                date: '2027-01-03'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+  /dashboard/employee:
+    get:
+      summary: Oturum sahibi · dashboard/employee
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                date: '2027-01-03'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+  /dashboard/owner:
+    get:
+      summary: İşletme sahibi · dashboard/owner
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                date: '2027-01-03'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+  /notifications:
+    get:
+      summary: Oturum sahibi · notifications
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id002
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: Oturum sahibi · notifications
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              id: 1
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /announcements:
+    get:
+      summary: Oturum sahibi · announcements
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id002
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: Kendi kayıtları veya yetkili mağaza · announcements
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              message: Duyuru
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /audit:
+    get:
+      summary: Oturum sahibi · audit
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id002
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+  /periods:
+    get:
+      summary: İşletme sahibi · periods
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: *id002
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+    post:
+      summary: İşletme sahibi · periods
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                month: 2027-01
+                revision: 0
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              month: 2027-01
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /geolocation:
+    post:
+      summary: Oturum sahibi · geolocation
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              fix: &id004
+                lat: 0
+                lon: 0
+                accuracy: 5
+                sampled: 1798963200000
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /events:
+    post:
+      summary: Oturum sahibi · events
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                seq: 1
+                at: 1798963200000
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              action: start
+              fix: *id004
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /approve:
+    post:
+      summary: Yetkili müdür veya sahip · approve
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                seq: 2
+                at: 1798970400000
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              id: 1
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /shifts/generate:
+    post:
+      summary: Yetkili müdür veya sahip · shifts/generate
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                proposed: []
+                gaps: []
+                minutes: []
+                feasible: true
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              date: '2027-01-03'
+              blockMinutes: 360
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /payroll:
+    get:
+      summary: Kendi kaydı veya ücret yetkisi · payroll
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                entries: []
+                balanceUnits: '0'
+                calculated: false
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · payroll
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                balanceUnits: '5125'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              person: e
+              month: 2027-01
+              currency: JOD
+              scale: 3
+              amount: '5.125'
+              method: manual
+              reference: test-01
+              confirmed: true
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /payments:
+    get:
+      summary: Kendi kaydı veya ücret yetkisi · payments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                entries: []
+                balanceUnits: '0'
+                calculated: false
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · payments
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                balanceUnits: '0'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              person: e
+              month: 2027-01
+              currency: JOD
+              scale: 3
+              amount: '5.125'
+              method: manual
+              reference: test-01
+              confirmed: true
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /advances:
+    get:
+      summary: Kendi kaydı veya ücret yetkisi · advances
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                entries: []
+                balanceUnits: '0'
+                calculated: false
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: store
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+    post:
+      summary: İşletme sahibi · advances
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: 1
+                balanceUnits: '0'
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              store: DAH-MEC
+              person: e
+              month: 2027-01
+              currency: JOD
+              scale: 3
+              amount: '5.125'
+              method: manual
+              reference: test-01
+              confirmed: true
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+  /documents:
+    get:
+      summary: Kendi belgeleri veya sahip · documents
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example: []
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+      description: Yalnız Worker + özel DOCS bağlaması. POST ham dosya, GET id ile
+        indirme.
+    post:
+      summary: Kendi belgeleri veya sahip · documents
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              example:
+                id: <uuid>
+        default:
+          description: 400 giriş, 401 oturum, 403 yetki, 404 yol, 409 çakışma, 422
+            kural, 429 sınır veya 500 sunucu
+          content:
+            application/json:
+              example:
+                error: FORBIDDEN
+      parameters:
+      - name: person
+        in: query
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+      description: Yalnız Worker + özel DOCS bağlaması. POST ham dosya, GET id ile
+        indirme.
