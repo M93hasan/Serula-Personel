@@ -1,3 +1,4 @@
+import { ledger } from './ledger.ts'
 import type { DatabaseSync,SQLInputValue } from 'node:sqlite'
 import { check,day,Problem,verify,distance } from './rules.ts'
 import { conflict,propose,midnight,minute,dateMs } from './roster.ts'
@@ -39,6 +40,73 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
     absences:all("SELECT * FROM requests WHERE company=? AND status='approved' AND starts<? AND ends>?",to,from) as any[],
     closures:all("SELECT * FROM holidays WHERE company=? AND (store IS NULL OR store=?) AND kind='closed' AND starts<? AND ends>?",store,to,from) as any[]
   })
+  if(path==='/announcements') {
+    const list=()=>all(`SELECT a.*,s.at AS seen FROM (SELECT * FROM announcements WHERE company=?) a LEFT JOIN seen s
+      ON a.id=s.announcement AND a.company=s.company AND s.person=?
+      WHERE a.archived=0 AND a.publish<=? AND (a.person IS NULL OR a.person=?)
+      AND (a.store IS NULL OR EXISTS(SELECT 1 FROM assignments x WHERE x.company=a.company AND
+      x.person=? AND x.store=a.store AND x.starts<=? AND x.ends>?)) ORDER BY publish DESC`,me,now,me,me,now,now)
+    if(!b) return list()
+    if(b.action==='read') {
+      check(list().some(x=>x.id===b.id),'FORBIDDEN')
+      run('INSERT OR IGNORE INTO seen VALUES(?,?,?,?)',me,b.id,now)
+      return {id:b.id}
+    }
+    if(b.action==='archive') {
+      check(integer(b.id)&&owner,'FORBIDDEN')
+      run('UPDATE announcements SET archived=1 WHERE company=? AND id=?',b.id)
+      return {id:b.id}
+    }
+    check(owner||manager,'FORBIDDEN')
+    check(label(b.message,2000)&&integer(b.publish??now)&&(!store||site),'ANNOUNCEMENT')
+    if(b.person!=null) check(label(b.person)&& (owner||assigned(b.person,{starts:now,ends:now+1})),'FORBIDDEN')
+    return {id:run('INSERT INTO announcements(company,actor,store,person,message,publish) VALUES(?,?,?,?,?,?)',
+      me,store??null,b.person??null,b.message,b.publish??now).lastInsertRowid}
+  }
+  if(['/payroll','/payments','/advances'].includes(path)) {
+    check(access,'FORBIDDEN')
+    return ledger(db,c,me,owner,manager,store,now,url,b)
+  }
+  if(path==='/shift-swaps') {
+    check(access,'FORBIDDEN')
+    if(!b) return all('SELECT * FROM swaps WHERE company=? AND store=? AND (? OR person=? OR other=?)',...scope,me)
+    const shift=(id:string,t:number)=>one("SELECT * FROM shifts WHERE company=? AND person=? AND store=? AND starts=? AND state='published'",id,store,t)
+    if(b.action==='request') {
+      check(label(b.other)&&b.other!==me&&integer(b.starts,now+1)&&integer(b.otherStart,now+1),'SWAP')
+      const a=shift(me,b.starts),z=shift(b.other,b.otherStart)
+      check(a&&z,'SWAP')
+      unlocked(a as Span)
+      unlocked(z as Span)
+      const id=run("INSERT INTO swaps(company,store,person,other,starts,ends,other_start,other_end,status) VALUES(?,?,?,?,?,?,?,?,'pending')",
+        store,me,b.other,a.starts,a.ends,z.starts,z.ends).lastInsertRowid
+      notify(b.other,'swap:'+id)
+      return {id,status:'pending'}
+    }
+    check(integer(b.id),'SWAP')
+    const q=one('SELECT * FROM swaps WHERE company=? AND store=? AND id=?',store,b.id)
+    check(q&&((q.status==='pending'&&q.other===me&&['accept','reject'].includes(b.action))||
+      (q.status==='accepted'&&manager&&![q.person,q.other].includes(me)&&['approve','reject'].includes(b.action))),'FORBIDDEN')
+    const status=b.action==='reject'?'rejected':b.action==='accept'?'accepted':'approved'
+    if(status==='approved') {
+      const a=shift(q.person,q.starts),z=shift(q.other,q.other_start)
+      check(a&&z&&a.ends===q.ends&&z.ends===q.other_end&&Math.min(a.starts,z.starts)>now,'STALE_REQUEST')
+      for(const s of [a,z]) {
+        unlocked(s as Span)
+        run('DELETE FROM shifts WHERE company=? AND person=? AND starts=?',s.person,s.starts)
+      }
+      for(const [s,id] of [[a,q.other],[z,q.person]]) {
+        const p=one('SELECT * FROM people WHERE company=? AND id=? AND active=1',id)
+        check(p,'PERSON')
+        const why=conflict(p as any,s,policy(s.starts,s.ends))
+        if(why) throw new Problem(why)
+        check(!one('SELECT 1 FROM shifts WHERE company=? AND person=? AND starts=?',id,s.starts),'OVERLAP')
+        run("INSERT INTO shifts VALUES(?,?,?,?,?,'published')",id,store,s.starts,s.ends)
+      }
+    }
+    db.prepare('UPDATE swaps SET status=? WHERE company=? AND id=?').run(status,c,q.id)
+    for(const id of [q.person,q.other]) notify(id,'swap:'+status+':'+q.id)
+    return {id:q.id,status}
+  }
   if(!b) {
     if(path==='/companies'||path==='/settings') return {...cfg,zone:'Asia/Amman',weekStarts:0}
     if(path==='/notifications') return all('SELECT * FROM notices WHERE company=? AND person=? AND at<=? ORDER BY id DESC LIMIT 100',me,now)

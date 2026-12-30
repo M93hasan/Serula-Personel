@@ -10,6 +10,7 @@ function fixture(t,path=':memory:') {
   t.after(()=>db.close())
   db.exec(readFileSync(new URL('../../db/migrations/0001_core.sql',import.meta.url),'utf8'))
   db.exec(readFileSync(new URL('../../db/migrations/0002_operations.sql',import.meta.url),'utf8'))
+  db.exec(readFileSync(new URL('../../db/migrations/0003_ledger.sql',import.meta.url),'utf8'))
   db.exec(`
     INSERT INTO companies(id) VALUES ('A'),('B');
     INSERT INTO stores(company,id,name,lat,lon,verified) VALUES

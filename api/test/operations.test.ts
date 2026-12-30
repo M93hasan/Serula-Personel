@@ -9,7 +9,7 @@ const start=Date.parse('2027-01-03T07:00Z')
 function fixture(t) {
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())
-  for(const path of ['migrations/0001_core','migrations/0002_operations','seeds/dahab','seeds/dahab'])
+  for(const path of ['migrations/0001_core','migrations/0002_operations','migrations/0003_ledger','seeds/dahab','seeds/dahab'])
     db.exec(readFileSync(new URL('../../db/'+path+'.sql',import.meta.url),'utf8'))
   db.exec(`INSERT INTO people(company,id,name,role) VALUES ('DAHAB','o','O','owner'),('DAHAB','m','M','manager'),('DAHAB','e','E','employee'),('DAHAB','x','X','employee');
   INSERT INTO assignments SELECT company,id,'DAH-MEC',0,9000000000000 FROM people;`)
@@ -88,4 +88,33 @@ test('monthly lock, store settings, people, temporary assignment and scoped GPS'
   assert.equal(matches[0].store,'new')
   await call('/dashboard/manager?store=new','m',undefined,403)
   assert.equal((await call('/audit','o')).length,4)
+})
+test('fixed precision JOD, reversal, duplicate reference and restricted payroll',async t=>{
+  const call=client(fixture(t))
+  const b={person:'e',store,month:'2027-01',currency:'JOD',scale:3,amount:'101.001',method:'manual',reference:'one',confirmed:true}
+  await call('/payroll','o',b)
+  const url='/payroll?store='+store+'&month=2027-01&person=e'
+  await call(url,'m',undefined,403)
+  await call(url,'x',undefined,403)
+  const payment={...b,amount:'1.002',reference:'two'}
+  const r=await call('/payments','o',payment)
+  assert.equal(r.balanceUnits,'99999')
+  await call('/payments','o',payment,422)
+  await call('/payments','o',{...b,reference:'three',reversal:r.id,note:'mistake'})
+  assert.equal((await call(url,'e')).balanceUnits,'101001')
+})
+test('swap needs both consents and announcements are targeted',async t=>{
+  const call=client(fixture(t))
+  const starts=start+hour,otherStart=start+3*hour
+  for(const [person,time] of [['e',starts],['x',otherStart]] as const)
+    await call('/shifts','m',{store,person,starts:time,ends:time+hour,state:'published'})
+  const {id}=await call('/shift-swaps','e',{store,other:'x',starts,otherStart,action:'request'})
+  await call('/shift-swaps','m',{store,id,action:'approve'},403)
+  await call('/shift-swaps','x',{store,id,action:'accept'})
+  await call('/shift-swaps','m',{store,id,action:'approve'})
+  assert.equal((await call('/today','e')).shifts[0].starts,otherStart)
+  const a=await call('/announcements','m',{store,person:'x',message:'test'})
+  assert.equal((await call('/announcements','e')).length,0)
+  await call('/announcements','x',{id:a.id,action:'read'})
+  assert.equal((await call('/announcements','x'))[0].seen,start)
 })
