@@ -12,6 +12,7 @@ import {
   FileEdit,
 } from 'lucide-react';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { StatusCard } from '@/components/shared/StatusCard';
 import { EmployeeAvatar } from '@/components/shared/EmployeeAvatar';
@@ -33,6 +34,7 @@ import type { PunchAction } from '@/types/api';
 
 export function EmployeeHomePage() {
   const { session } = useAuth();
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { busy, locating, lastFix, hasPendingRetry, executePunch } = useGeolocationPunch();
@@ -79,12 +81,12 @@ export function EmployeeHomePage() {
 
   const statusBadge =
     today?.currentState === 'working'
-      ? { text: 'Çalışıyor', tone: 'success' as const }
+      ? { text: t.liveStatus.working, tone: 'success' as const }
       : today?.currentState === 'on_break'
-        ? { text: 'Molada', tone: 'warning' as const }
+        ? { text: t.liveStatus.on_break, tone: 'warning' as const }
         : today?.currentState === 'clocked_out'
-          ? { text: 'Çıkış Yaptı', tone: 'info' as const }
-          : { text: 'İşe Başlamadı', tone: 'neutral' as const };
+          ? { text: t.liveStatus.clocked_out, tone: 'info' as const }
+          : { text: t.liveStatus.expected, tone: 'neutral' as const };
 
   const handleAction = async (action: PunchAction, isRetry = false) => {
     setGpsError(null);
@@ -97,12 +99,12 @@ export function EmployeeHomePage() {
     if (res.ok) {
       const label =
         action === 'start'
-          ? 'İşe başlama kaydı onaylandı.'
+          ? `${t.actions.start} ✓`
           : action === 'pause'
-            ? 'Mola başlatıldı.'
+            ? `${t.actions.pause} ✓`
             : action === 'resume'
-              ? 'Mola bitirildi.'
-              : 'İş bitirme kaydı onaylandı.';
+              ? `${t.actions.resume} ✓`
+              : `${t.actions.end} ✓`;
       showToast(label, 'success');
       setGpsSheetOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['today'] });
@@ -146,7 +148,7 @@ export function EmployeeHomePage() {
   return (
     <div className="pb-6">
       <PageHeader
-        title="Ana Sayfa"
+        title={t.employeeHome.title}
         subtitle={`${formatDateTR(nowMs)} · ${formatTimeTR(nowMs)} (${session?.zone ?? 'Asia/Amman'})`}
       />
 
@@ -184,25 +186,25 @@ export function EmployeeHomePage() {
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl bg-[var(--bg-app)] p-3 text-xs">
                 <div>
-                  <span className="text-[var(--text-secondary)]">Planlanan Vardiya</span>
+                  <span className="text-[var(--text-secondary)]">{t.employeeHome.plannedShift}</span>
                   <p className="mt-0.5 font-semibold">
                     {primaryShift
                       ? `${formatTimeTR(primaryShift.starts)} – ${formatTimeTR(primaryShift.ends)}`
-                      : 'Bugün vardiya yok'}
+                      : '—'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[var(--text-secondary)]">Gerçek Giriş</span>
+                  <span className="text-[var(--text-secondary)]">{t.employeeHome.actualStart}</span>
                   <p className="mt-0.5 font-semibold">
                     {today?.actualStartMs ? formatTimeTR(today.actualStartMs) : '—'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[var(--text-secondary)]">Çalışılan Süre</span>
+                  <span className="text-[var(--text-secondary)]">{t.employeeHome.workedDuration}</span>
                   <p className="mt-0.5 font-semibold">{formatDurationMs(workedMs)}</p>
                 </div>
                 <div>
-                  <span className="text-[var(--text-secondary)]">Mola / Kalan</span>
+                  <span className="text-[var(--text-secondary)]">{t.employeeHome.breakRemaining}</span>
                   <p className="mt-0.5 font-semibold">
                     {formatDurationMs(today?.totalBreakMs ?? 0)} / {formatDurationMs(remainingMs)}
                   </p>
@@ -211,7 +213,7 @@ export function EmployeeHomePage() {
             </StatusCard>
 
             {/* Ana İşlem Butonları (yalnız sunucunun allowed listesi) */}
-            <StatusCard title="Vardiya İşlemleri">
+            <StatusCard title={t.employeeHome.shiftActions}>
               {today?.allowed && today.allowed.length > 0 ? (
                 <div className="space-y-2.5">
                   {today.allowed.includes('start') && (
@@ -224,7 +226,7 @@ export function EmployeeHomePage() {
                       onClick={() => void handleAction('start')}
                     >
                       <Play className="h-5 w-5" />
-                      İşe Başla
+                      {t.actions.start}
                     </ActionButton>
                   )}
 
@@ -238,7 +240,7 @@ export function EmployeeHomePage() {
                       onClick={() => void handleAction('pause')}
                     >
                       <Coffee className="h-5 w-5" />
-                      Mola Başlat
+                      {t.actions.pause}
                     </ActionButton>
                   )}
 
@@ -252,7 +254,7 @@ export function EmployeeHomePage() {
                       onClick={() => void handleAction('resume')}
                     >
                       <Play className="h-5 w-5" />
-                      Molayı Bitir
+                      {t.actions.resume}
                     </ActionButton>
                   )}
 
@@ -266,20 +268,20 @@ export function EmployeeHomePage() {
                       onClick={() => void handleAction('end')}
                     >
                       <Square className="h-5 w-5" />
-                      İşi Bitir
+                      {t.actions.end}
                     </ActionButton>
                   )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2 rounded-xl bg-[var(--status-info-bg)] p-3 text-xs font-medium text-[var(--status-info)]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Bugünkü vardiya işlemleri tamamlandı.</span>
+                  <span>{t.employeeHome.completedToday}</span>
                 </div>
               )}
 
               <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span>Konum yalnızca giriş ve çıkış anında alınır. Sürekli takip yapılmaz.</span>
+                <span>{t.employeeHome.gpsNotice}</span>
               </p>
               <ActionButton
                 variant="ghost"
@@ -292,13 +294,13 @@ export function EmployeeHomePage() {
                 }}
               >
                 <MapPin className="h-4 w-4" />
-                GPS Doğrulama Ekranını Aç
+                {t.employeeHome.openGpsScreen}
               </ActionButton>
             </StatusCard>
 
             {/* Eksik Kayıt / Gerekçeli Düzeltme Kartı */}
             <StatusCard
-              title="Düzeltme ve Eksik Kayıt"
+              title={t.employeeHome.correctionTitle}
               badgeText={pendingCorrection ? 'Onay Bekliyor' : 'Hazır'}
               tone={pendingCorrection ? 'warning' : 'neutral'}
             >
@@ -311,7 +313,7 @@ export function EmployeeHomePage() {
                 </div>
               ) : (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Unutulan giriş/çıkış veya GPS hatası durumunda gerekçeli düzeltme talebi gönderebilirsiniz.
+                  {t.employeeHome.correctionDesc}
                 </p>
               )}
 
@@ -323,7 +325,7 @@ export function EmployeeHomePage() {
                 onClick={() => setCorrectionOpen(true)}
               >
                 <FileEdit className="h-4 w-4" />
-                Gerekçeli Düzeltme Talebi Oluştur
+                {t.employeeHome.createCorrection}
               </ActionButton>
             </StatusCard>
           </>

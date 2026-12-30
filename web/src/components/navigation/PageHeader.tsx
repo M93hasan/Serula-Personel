@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sun, Moon, Monitor } from 'lucide-react';
 import { useTheme } from '@/app/ThemeContext';
+import { useLanguage } from '@/app/LanguageContext';
 
 interface PageHeaderProps {
   title: string;
@@ -10,6 +11,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, rightSlot }: PageHeaderProps) {
   const { theme, setTheme } = useTheme();
+  const { t, lang, toggleLang } = useLanguage();
 
   const cycleTheme = () => {
     const next = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system';
@@ -30,6 +32,14 @@ export function PageHeader({ title, subtitle, rightSlot }: PageHeaderProps) {
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {rightSlot}
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={lang === 'tr' ? 'Dil değiştir: العربية' : 'تغيير اللغة: Türkçe'}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer"
+          >
+            {t.langToggleLabel}
+          </button>
           <button
             type="button"
             onClick={cycleTheme}

@@ -1,7 +1,5 @@
 import type { ApiErrorCode } from '@/types/api';
 
-export type SupportedLocale = 'tr' | 'en' | 'ar';
-
 export const ERROR_MESSAGES_TR: Record<ApiErrorCode, string> = {
   UNAUTHENTICATED: 'Oturumunuz sona erdi.',
   FORBIDDEN: 'Bu işlem için yetkiniz yok.',
@@ -23,7 +21,9 @@ export const ERROR_MESSAGES_TR: Record<ApiErrorCode, string> = {
 
 export const tr = {
   appName: 'Serula Personel',
+  appSubtitle: 'Merkezi Vardiya, Konumlu Giriş ve Puantaj',
   demoBadge: 'DEMO MODU',
+  langToggleLabel: 'عربي',
   actions: {
     start: 'İşe Başla',
     pause: 'Mola Başlat',
@@ -38,11 +38,13 @@ export const tr = {
     login: 'Giriş Yap',
     backToToday: 'Bugüne Dön',
     requestCorrection: 'Gerekçeli Düzeltme Talebi',
+    close: 'Kapat',
   },
   roles: {
     employee: 'Personel',
     manager: 'Mağaza Müdürü',
     owner: 'İşletme Sahibi',
+    admin: 'Sistem Yöneticisi',
   },
   liveStatus: {
     working: 'Çalışıyor',
@@ -74,13 +76,50 @@ export const tr = {
       reports: 'Raporlar',
       more: 'Diğer',
     },
+    admin: {
+      overview: 'Sistem',
+      companies: 'Şirketler',
+      users: 'Kullanıcılar',
+      settings: 'Ayarlar',
+    },
+  },
+  login: {
+    emailLabel: 'E-posta veya Kullanıcı Adı',
+    passwordLabel: 'Şifre',
+    quickDemoTitle: 'Demo Hızlı Giriş (Test Ortamı)',
+    sessionExpired: 'Oturum süreniz doldu. Lütfen tekrar giriş yapın.',
+    unauthorizedTitle: 'Yetkisiz Erişim',
+    unauthorizedDesc: 'Bu sayfaya veya mağaza kaydına erişim yetkiniz bulunmamaktadır.',
+    backHome: 'Ana Sayfama Dön',
+  },
+  employeeHome: {
+    title: 'Ana Sayfa',
+    plannedShift: 'Planlanan Vardiya',
+    actualStart: 'Gerçek Giriş',
+    workedDuration: 'Çalışılan Süre',
+    breakRemaining: 'Mola / Kalan',
+    shiftActions: 'Vardiya İşlemleri',
+    completedToday: 'Bugünkü vardiya işlemleri tamamlandı.',
+    gpsNotice: 'Konum yalnızca giriş ve çıkış anında alınır. Sürekli takip yapılmaz.',
+    openGpsScreen: 'GPS Doğrulama Ekranını Aç',
+    correctionTitle: 'Düzeltme ve Eksik Kayıt',
+    correctionDesc: 'Unutulan giriş/çıkış veya GPS hatası durumunda gerekçeli düzeltme talebi gönderebilirsiniz.',
+    createCorrection: 'Gerekçeli Düzeltme Talebi Oluştur',
+  },
+  admin: {
+    overviewTitle: 'Sistem Yönetici Paneli',
+    overviewSubtitle: 'Şirketler, kullanıcılar ve platform sağlığı',
+    totalCompanies: 'Şirket',
+    totalStores: 'Mağaza',
+    totalUsers: 'Kullanıcı',
+    systemHealth: 'Sistem Durumu',
+    healthy: 'Çalışıyor',
+    companiesTitle: 'Şirket Yönetimi',
+    addCompany: 'Şirket Ekle',
+    usersTitle: 'Kullanıcı ve Yetki Yönetimi',
+    payrollPerm: 'Maaş Yetkisi',
+    systemTitle: 'Platform ve Güvenlik Ayarları',
+    gpsDefaults: 'Varsayılan GPS Eşikleri',
+    auditTitle: 'Sistem Denetim Kayıtları',
   },
 } as const;
-
-export function getErrorMessage(code: string | undefined): string {
-  if (!code) return ERROR_MESSAGES_TR.UNKNOWN_ERROR;
-  if (code in ERROR_MESSAGES_TR) {
-    return ERROR_MESSAGES_TR[code as ApiErrorCode];
-  }
-  return ERROR_MESSAGES_TR.UNKNOWN_ERROR;
-}

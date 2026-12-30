@@ -1,4 +1,4 @@
-export type UserRole = 'employee' | 'manager' | 'owner';
+export type UserRole = 'employee' | 'manager' | 'owner' | 'admin';
 
 export type PunchAction = 'start' | 'pause' | 'resume' | 'end';
 

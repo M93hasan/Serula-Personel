@@ -13,7 +13,7 @@ import type {
   TimesheetResponse,
   TodayResponse,
 } from '@/types/api';
-import { getErrorMessage } from '@/locales/tr';
+import { getErrorMessage } from '@/locales';
 
 export class ApiClientError extends Error {
   public readonly code: ApiErrorCode;

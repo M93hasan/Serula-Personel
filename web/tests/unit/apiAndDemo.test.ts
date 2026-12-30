@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { demoStore } from '@/services/demoStore';
 import { serializeEventBody, ApiClientError } from '@/services/apiClient';
-import { getErrorMessage } from '@/locales/tr';
+import { getErrorMessage } from '@/locales';
 import { formatDateTR, formatTimeTR } from '@/lib/utils';
 
 describe('Ajan 1 API Contract & DemoStore Isolation', () => {
@@ -10,11 +10,12 @@ describe('Ajan 1 API Contract & DemoStore Isolation', () => {
     demoStore.login('personel@dahab-demo.test', 'demo-user-1');
   });
 
-  it('translates all contract error codes to Turkish', () => {
-    expect(getErrorMessage('OUTSIDE')).toBe('Mağaza sınırları dışındasınız.');
-    expect(getErrorMessage('LOW_ACCURACY')).toBe('GPS doğruluğu yetersiz.');
-    expect(getErrorMessage('LOCKED')).toBe('Bu dönem kapatılmıştır.');
-    expect(getErrorMessage('PIN_REQUIRED')).toBe('Mağaza konumu henüz doğrulanmadı.');
+  it('translates all contract error codes to Turkish and Arabic', () => {
+    expect(getErrorMessage('OUTSIDE', 'tr')).toBe('Mağaza sınırları dışındasınız.');
+    expect(getErrorMessage('OUTSIDE', 'ar')).toBe('أنت خارج حدود المتجر المسموح بها.');
+    expect(getErrorMessage('LOW_ACCURACY', 'tr')).toBe('GPS doğruluğu yetersiz.');
+    expect(getErrorMessage('LOCKED', 'tr')).toBe('Bu dönem kapatılmıştır.');
+    expect(getErrorMessage('PIN_REQUIRED', 'tr')).toBe('Mağaza konumu henüz doğrulanmadı.');
   });
 
   it('formats dates in DD/MM/YYYY and 24-hour Asia/Amman', () => {

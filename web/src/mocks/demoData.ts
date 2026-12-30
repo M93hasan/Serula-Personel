@@ -90,6 +90,40 @@ export interface DemoDocumentItem {
   sizeLabel: string;
 }
 
+export interface DemoCompany {
+  id: string;
+  name: string;
+  country: string;
+  timezone: string;
+  currency: string;
+  active: boolean;
+  storeCount: number;
+  userCount: number;
+}
+
+export const DEMO_COMPANIES: DemoCompany[] = [
+  {
+    id: 'cmp_dahab_demo',
+    name: 'DAHAB GROUP (Demo)',
+    country: 'JO',
+    timezone: 'Asia/Amman',
+    currency: 'JOD',
+    active: true,
+    storeCount: 3,
+    userCount: 16,
+  },
+  {
+    id: 'cmp_other_demo',
+    name: 'Kuzey Test Mağazacılık (Demo)',
+    country: 'JO',
+    timezone: 'Asia/Amman',
+    currency: 'JOD',
+    active: true,
+    storeCount: 1,
+    userCount: 1,
+  },
+];
+
 export const DEMO_ACCOUNTS: DemoUserAccount[] = [
   {
     username: 'personel@dahab-demo.test',
@@ -133,6 +167,22 @@ export const DEMO_ACCOUNTS: DemoUserAccount[] = [
       id: 'own_dahab_1',
       name: 'Karim Al-Zoubi (Demo)',
       role: 'owner',
+      zone: 'Asia/Amman',
+      payroll: true,
+      currency: 'JOD',
+      authorizedStores: ['DAH-IRB', 'DAH-MEC', 'DAH-ABD'],
+    },
+  },
+  {
+    username: 'admin@serula-demo.test',
+    password: 'demo-admin-1',
+    storeId: 'DAH-MEC',
+    session: {
+      company: 'cmp_dahab_demo',
+      companyName: 'Serula Platform Admin',
+      id: 'adm_serula_1',
+      name: 'Sistem Yöneticisi (Admin)',
+      role: 'admin',
       zone: 'Asia/Amman',
       payroll: true,
       currency: 'JOD',

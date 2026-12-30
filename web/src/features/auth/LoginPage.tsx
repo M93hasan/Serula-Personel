@@ -7,6 +7,7 @@ import { MobileShell } from '@/layouts/MobileShell';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { StatusCard } from '@/components/shared/StatusCard';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { DEMO_ACCOUNTS } from '@/mocks/demoData';
 import { isDemoModeAvailable } from '@/services/serulaService';
 import { ApiClientError } from '@/services/apiClient';
@@ -21,6 +22,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const { loginDemo, refreshLiveSession, sessionExpired } = useAuth();
+  const { t, lang, toggleLang } = useLanguage();
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -44,16 +46,16 @@ export function LoginPage() {
     try {
       if (demoAvailable) {
         await loginDemo(values.username, values.password);
-        showToast('Demo oturumu açıldı.', 'success');
+        showToast(lang === 'ar' ? 'تم فتح الجلسة التجريبية.' : 'Demo oturumu açıldı.', 'success');
       } else {
         await refreshLiveSession();
-        showToast('Oturum doğrulandı.', 'success');
+        showToast(lang === 'ar' ? 'تم التحقق من الجلسة.' : 'Oturum doğrulandı.', 'success');
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
       } else {
-        setServerError('Bağlantı kurulamadı. Lütfen tekrar deneyin.');
+        setServerError(lang === 'ar' ? 'تعذر الاتصال. يرجى المحاولة مرة أخرى.' : 'Bağlantı kurulamadı. Lütfen tekrar deneyin.');
       }
     }
   };
@@ -64,7 +66,7 @@ export function LoginPage() {
     setServerError(null);
     try {
       await loginDemo(username, password);
-      showToast('Demo oturumu başlatıldı.', 'success');
+      showToast(lang === 'ar' ? 'تم بدء الجلسة التجريبية.' : 'Demo oturumu başlatıldı.', 'success');
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Giriş başarısız.');
     }
@@ -72,14 +74,25 @@ export function LoginPage() {
 
   return (
     <MobileShell>
-      <div className="flex min-h-full flex-col justify-center px-5 py-8">
+      <div className="flex min-h-full flex-col justify-center px-5 py-6">
+        <div className="mb-3 flex justify-end">
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={lang === 'tr' ? 'Dil değiştir: العربية' : 'تغيير اللغة: Türkçe'}
+            className="min-h-[40px] rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer"
+          >
+            {lang === 'tr' ? 'العربية (AR)' : 'Türkçe (TR)'}
+          </button>
+        </div>
+
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--accent-primary)] text-white shadow-sm">
             <ShieldCheck className="h-8 w-8" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Serula Personel</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t.appName}</h1>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Merkezi Vardiya, Konumlu Giriş ve Puantaj
+            {t.appSubtitle}
           </p>
         </div>
 
@@ -89,7 +102,7 @@ export function LoginPage() {
             className="mb-4 flex items-center gap-2 rounded-2xl border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] p-3 text-xs font-medium text-[var(--status-warning)]"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>Oturum süreniz doldu. Lütfen tekrar giriş yapın.</span>
+            <span>{t.login.sessionExpired}</span>
           </div>
         )}
 
@@ -97,7 +110,7 @@ export function LoginPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div>
               <label htmlFor="login-username" className="mb-1 block text-xs font-semibold">
-                E-posta veya Kullanıcı Adı
+                {t.login.emailLabel}
               </label>
               <input
                 id="login-username"
@@ -114,7 +127,7 @@ export function LoginPage() {
 
             <div>
               <label htmlFor="login-password" className="mb-1 block text-xs font-semibold">
-                Şifre
+                {t.login.passwordLabel}
               </label>
               <div className="relative flex items-center">
                 <input
@@ -149,7 +162,7 @@ export function LoginPage() {
             )}
 
             <ActionButton type="submit" fullWidth size="lg" loading={isSubmitting}>
-              Giriş Yap
+              {t.actions.login}
             </ActionButton>
           </form>
         </StatusCard>
@@ -157,7 +170,7 @@ export function LoginPage() {
         {demoAvailable && (
           <div className="mt-5 space-y-2">
             <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              Demo Hızlı Giriş (Test Ortamı)
+              {t.login.quickDemoTitle}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {DEMO_ACCOUNTS.map((acc) => (
@@ -165,17 +178,19 @@ export function LoginPage() {
                   key={acc.session.id}
                   type="button"
                   onClick={() => void quickDemoLogin(acc.username, acc.password)}
-                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-left text-xs hover:bg-[var(--bg-muted)] cursor-pointer"
+                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-start text-xs hover:bg-[var(--bg-muted)] cursor-pointer"
                 >
                   <div className="font-semibold truncate">{acc.session.name}</div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
                     {acc.session.role === 'employee'
-                      ? 'Personel'
+                      ? t.roles.employee
                       : acc.session.role === 'manager'
-                        ? 'Mağaza Müdürü'
-                        : acc.session.company === 'cmp_other_demo'
-                          ? 'Şirket B (İzole)'
-                          : 'İşletme Sahibi'}
+                        ? t.roles.manager
+                        : acc.session.role === 'admin'
+                          ? t.roles.admin
+                          : acc.session.company === 'cmp_other_demo'
+                            ? 'Şirket B (İzole)'
+                            : t.roles.owner}
                   </div>
                 </button>
               ))}

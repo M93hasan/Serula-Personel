@@ -1,6 +1,7 @@
 import {
   DEMO_ACCOUNTS,
   DEMO_AUDIT_LOGS,
+  DEMO_COMPANIES,
   DEMO_DOCUMENTS,
   DEMO_EVENTS_HISTORY,
   DEMO_INITIAL_CORRECTIONS,
@@ -11,6 +12,7 @@ import {
   DEMO_SHIFTS,
   DEMO_STORES,
   type DemoAuditLog,
+  type DemoCompany,
   type DemoDocumentItem,
   type DemoLeaveRequest,
   type DemoNotification,
@@ -51,6 +53,7 @@ interface IdempotencyRecord {
 
 class DemoStore {
   private currentSession: SessionResponse | null = null;
+  private companies: DemoCompany[] = structuredClone(DEMO_COMPANIES);
   private storesByCompany: Record<string, StoreDto[]> = structuredClone(DEMO_STORES);
   private peopleByCompany: Record<string, PersonDto[]> = structuredClone(DEMO_PEOPLE);
   private corrections: CorrectionDto[] = structuredClone(DEMO_INITIAL_CORRECTIONS);
@@ -496,6 +499,52 @@ class DemoStore {
       timestampMs: Date.now(),
     });
     return this.periodLocked;
+  }
+
+  // Admin methods (only for role === 'admin')
+  public getCompanies(): DemoCompany[] {
+    const session = this.getSession();
+    if (session.role !== 'admin') throw new ApiClientError('FORBIDDEN', 403);
+    return this.companies;
+  }
+
+  public addCompany(company: Omit<DemoCompany, 'storeCount' | 'userCount'>): DemoCompany {
+    const session = this.getSession();
+    if (session.role !== 'admin') throw new ApiClientError('FORBIDDEN', 403);
+    const created: DemoCompany = { ...company, storeCount: 0, userCount: 0 };
+    this.companies.push(created);
+    this.storesByCompany[created.id] = [];
+    this.peopleByCompany[created.id] = [];
+    return created;
+  }
+
+  public toggleCompanyActive(companyId: string): void {
+    const session = this.getSession();
+    if (session.role !== 'admin') throw new ApiClientError('FORBIDDEN', 403);
+    const c = this.companies.find((x) => x.id === companyId);
+    if (c) c.active = !c.active;
+  }
+
+  public getAllUsersAdmin(): Array<PersonDto & { companyId: string; companyName: string }> {
+    const session = this.getSession();
+    if (session.role !== 'admin') throw new ApiClientError('FORBIDDEN', 403);
+    const out: Array<PersonDto & { companyId: string; companyName: string }> = [];
+    for (const c of this.companies) {
+      for (const p of this.peopleByCompany[c.id] ?? []) {
+        out.push({ ...p, companyId: c.id, companyName: c.name });
+      }
+    }
+    return out;
+  }
+
+  public toggleUserActiveAdmin(companyId: string, personId: string): void {
+    const session = this.getSession();
+    if (session.role !== 'admin') throw new ApiClientError('FORBIDDEN', 403);
+    const list = this.peopleByCompany[companyId] ?? [];
+    const person = list.find((p) => p.id === personId);
+    if (person) {
+      person.active = person.active === false ? true : false;
+    }
   }
 }
 

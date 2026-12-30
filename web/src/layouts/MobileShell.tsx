@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BottomNavigation, type NavTabItem } from '@/components/navigation/BottomNavigation';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { isDemoModeAvailable } from '@/services/serulaService';
 import type { UserRole } from '@/types/api';
 
@@ -12,6 +13,7 @@ interface MobileShellProps {
 
 export function MobileShell({ children, navItems }: MobileShellProps) {
   const { isDemo, session, switchDemoRole } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const showDemoSwitcher = isDemo && isDemoModeAvailable() && session;
 
@@ -26,7 +28,7 @@ export function MobileShell({ children, navItems }: MobileShellProps) {
             data-testid="demo-banner"
             className="flex items-center justify-between gap-2 bg-[var(--status-warning-bg)] px-3 py-1.5 text-[11px] font-semibold text-[var(--status-warning)] border-b border-[var(--status-warning)]/20"
           >
-            <span>DEMO MODU · {session.companyName ?? session.company}</span>
+            <span className="truncate">{t.demoBadge} · {session.companyName ?? session.company}</span>
             <label className="sr-only" htmlFor="demo-role-select">
               Demo rol değiştir
             </label>
@@ -41,9 +43,10 @@ export function MobileShell({ children, navItems }: MobileShellProps) {
               }}
               className="rounded-lg bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)] border border-[var(--border-subtle)] cursor-pointer"
             >
-              <option value="employee">Personel</option>
-              <option value="manager">Müdür</option>
-              <option value="owner">İşletme Sahibi</option>
+              <option value="employee">{t.roles.employee}</option>
+              <option value="manager">{t.roles.manager}</option>
+              <option value="owner">{t.roles.owner}</option>
+              <option value="admin">{t.roles.admin}</option>
             </select>
           </div>
         )}

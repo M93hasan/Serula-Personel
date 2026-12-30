@@ -1,21 +1,23 @@
-import { LogOut, Shield, FileText } from 'lucide-react';
+import { LogOut, Shield, FileText, Globe } from 'lucide-react';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { StatusCard } from '@/components/shared/StatusCard';
 import { EmployeeAvatar } from '@/components/shared/EmployeeAvatar';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { useAuth } from '@/app/AuthContext';
+import { useLanguage } from '@/app/LanguageContext';
 import { useTheme, type ThemeMode } from '@/app/ThemeContext';
 import { demoStore } from '@/services/demoStore';
 import { isUsingDemoMode } from '@/services/serulaService';
 
 export function EmployeeProfilePage() {
   const { session, logout } = useAuth();
+  const { t, lang, setLang } = useLanguage();
   const { theme, setTheme } = useTheme();
   const docs = isUsingDemoMode() ? demoStore.getDocuments() : [];
 
   return (
     <div className="pb-6">
-      <PageHeader title="Profilim" subtitle="Kişisel bilgiler ve tercihler" />
+      <PageHeader title={t.nav.employee.profile} subtitle={lang === 'ar' ? 'المعلومات الشخصية والتفضيلات' : 'Kişisel bilgiler ve tercihler'} />
 
       <div className="space-y-4 px-4 pt-4">
         <StatusCard>
@@ -24,12 +26,36 @@ export function EmployeeProfilePage() {
             <div className="min-w-0">
               <p className="truncate text-base font-bold">{session?.name ?? session?.id}</p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Personel No: {session?.id} · Mağaza: {session?.authorizedStores?.[0] ?? 'DAH-MEC'}
+                {session?.id} · {session?.authorizedStores?.[0] ?? 'DAH-MEC'}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Saat Dilimi: {session?.zone ?? 'Asia/Amman'}
+                {session?.zone ?? 'Asia/Amman'}
               </p>
             </div>
+          </div>
+        </StatusCard>
+
+        <StatusCard
+          title={lang === 'ar' ? 'اللغة (TR / العربية)' : 'Dil Seçimi (TR / العربية)'}
+          badgeIcon={<Globe className="h-3.5 w-3.5" />}
+          badgeText={lang === 'ar' ? 'العربية' : 'Türkçe'}
+          tone="info"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <ActionButton
+              variant={lang === 'tr' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setLang('tr')}
+            >
+              Türkçe (TR)
+            </ActionButton>
+            <ActionButton
+              variant={lang === 'ar' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setLang('ar')}
+            >
+              العربية (AR)
+            </ActionButton>
           </div>
         </StatusCard>
 

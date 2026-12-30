@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@/app/ThemeContext';
+import { LanguageProvider } from '@/app/LanguageContext';
 import { ToastProvider } from '@/components/ui/ToastNotification';
 import { AuthProvider } from '@/app/AuthContext';
 import { MobileShell } from '@/layouts/MobileShell';
@@ -12,13 +13,15 @@ function wrap(ui: React.ReactNode) {
   const qc = new QueryClient();
   return render(
     <QueryClientProvider client={qc}>
-      <ThemeProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <MemoryRouter>{ui}</MemoryRouter>
-          </AuthProvider>
-        </ToastProvider>
-      </ThemeProvider>
+      <LanguageProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <MemoryRouter>{ui}</MemoryRouter>
+            </AuthProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }

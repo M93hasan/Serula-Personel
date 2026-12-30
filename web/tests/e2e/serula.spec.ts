@@ -147,4 +147,30 @@ test.describe('Serula Personel Mobil Web E2E & Görsel Doğrulama', () => {
     );
     expect(overflow).toBe(false);
   });
+
+  test('4. Admin paneli ve Türkçe / Arapça (RTL) dil geçişi', async ({ page }) => {
+    await page.goto('/login');
+
+    // Login ekranında Arapça'ya geç (RTL doğrulama)
+    await page.getByRole('button', { name: /Dil değiştir: العربية/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.getByRole('heading', { name: 'سيرولا للموظفين' })).toBeVisible();
+
+    // Admin olarak giriş yap
+    await page.getByRole('button', { name: /Sistem Yöneticisi/i }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole('heading', { name: 'لوحة مدير النظام' })).toBeVisible();
+
+    // Şirketler ve Kullanıcılar sekmelerini gez
+    await page.getByRole('tab', { name: 'الشركات' }).click();
+    await expect(page).toHaveURL(/\/admin\/companies/);
+    await page.getByRole('tab', { name: 'المستخدمون' }).click();
+    await expect(page).toHaveURL(/\/admin\/users/);
+
+    // Ayarlar'dan tekrar Türkçe'ye dön (LTR doğrulama)
+    await page.getByRole('tab', { name: 'الإعدادات' }).click();
+    await page.getByRole('button', { name: 'Türkçe (TR)' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('heading', { name: 'Platform ve Güvenlik Ayarları' })).toBeVisible();
+  });
 });
