@@ -1,0 +1,188 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Eye, EyeOff, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { MobileShell } from '@/layouts/MobileShell';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { StatusCard } from '@/components/shared/StatusCard';
+import { useAuth } from '@/app/AuthContext';
+import { DEMO_ACCOUNTS } from '@/mocks/demoData';
+import { isDemoModeAvailable } from '@/services/serulaService';
+import { ApiClientError } from '@/services/apiClient';
+import { useToast } from '@/components/ui/ToastNotification';
+
+const loginSchema = z.object({
+  username: z.string().min(3, 'Geçerli bir e-posta veya kullanıcı adı girin.'),
+  password: z.string().min(4, 'Şifre en az 4 karakter olmalıdır.'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
+export function LoginPage() {
+  const { loginDemo, refreshLiveSession, sessionExpired } = useAuth();
+  const { showToast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const demoAvailable = isDemoModeAvailable();
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (values: LoginFormValues) => {
+    setServerError(null);
+    try {
+      if (demoAvailable) {
+        await loginDemo(values.username, values.password);
+        showToast('Demo oturumu açıldı.', 'success');
+      } else {
+        await refreshLiveSession();
+        showToast('Oturum doğrulandı.', 'success');
+      }
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setServerError(err.message);
+      } else {
+        setServerError('Bağlantı kurulamadı. Lütfen tekrar deneyin.');
+      }
+    }
+  };
+
+  const quickDemoLogin = async (username: string, password: string) => {
+    setValue('username', username);
+    setValue('password', password);
+    setServerError(null);
+    try {
+      await loginDemo(username, password);
+      showToast('Demo oturumu başlatıldı.', 'success');
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Giriş başarısız.');
+    }
+  };
+
+  return (
+    <MobileShell>
+      <div className="flex min-h-full flex-col justify-center px-5 py-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--accent-primary)] text-white shadow-sm">
+            <ShieldCheck className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Serula Personel</h1>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Merkezi Vardiya, Konumlu Giriş ve Puantaj
+          </p>
+        </div>
+
+        {sessionExpired && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center gap-2 rounded-2xl border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] p-3 text-xs font-medium text-[var(--status-warning)]"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>Oturum süreniz doldu. Lütfen tekrar giriş yapın.</span>
+          </div>
+        )}
+
+        <StatusCard>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="login-username" className="mb-1 block text-xs font-semibold">
+                E-posta veya Kullanıcı Adı
+              </label>
+              <input
+                id="login-username"
+                type="email"
+                autoComplete="username"
+                placeholder="ornek@serula.site"
+                {...register('username')}
+                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-sm"
+              />
+              {errors.username && (
+                <p className="mt-1 text-xs text-[var(--status-error)]">{errors.username.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className="mb-1 block text-xs font-semibold">
+                Şifre
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  {...register('password')}
+                  className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] ps-3 pe-11 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                  className="absolute end-1 flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[var(--text-secondary)] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="mt-1 text-xs text-[var(--status-error)]">{errors.password.message}</p>
+              )}
+            </div>
+
+            {serverError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-[var(--status-error-bg)] px-3 py-2.5 text-xs font-medium text-[var(--status-error)]"
+              >
+                {serverError}
+              </div>
+            )}
+
+            <ActionButton type="submit" fullWidth size="lg" loading={isSubmitting}>
+              Giriş Yap
+            </ActionButton>
+          </form>
+        </StatusCard>
+
+        {demoAvailable && (
+          <div className="mt-5 space-y-2">
+            <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              Demo Hızlı Giriş (Test Ortamı)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.session.id}
+                  type="button"
+                  onClick={() => void quickDemoLogin(acc.username, acc.password)}
+                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-left text-xs hover:bg-[var(--bg-muted)] cursor-pointer"
+                >
+                  <div className="font-semibold truncate">{acc.session.name}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    {acc.session.role === 'employee'
+                      ? 'Personel'
+                      : acc.session.role === 'manager'
+                        ? 'Mağaza Müdürü'
+                        : acc.session.company === 'cmp_other_demo'
+                          ? 'Şirket B (İzole)'
+                          : 'İşletme Sahibi'}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </MobileShell>
+  );
+}

@@ -1,0 +1,88 @@
+import { LogOut, Shield, FileText } from 'lucide-react';
+import { PageHeader } from '@/components/navigation/PageHeader';
+import { StatusCard } from '@/components/shared/StatusCard';
+import { EmployeeAvatar } from '@/components/shared/EmployeeAvatar';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { useAuth } from '@/app/AuthContext';
+import { useTheme, type ThemeMode } from '@/app/ThemeContext';
+import { demoStore } from '@/services/demoStore';
+import { isUsingDemoMode } from '@/services/serulaService';
+
+export function EmployeeProfilePage() {
+  const { session, logout } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const docs = isUsingDemoMode() ? demoStore.getDocuments() : [];
+
+  return (
+    <div className="pb-6">
+      <PageHeader title="Profilim" subtitle="Kişisel bilgiler ve tercihler" />
+
+      <div className="space-y-4 px-4 pt-4">
+        <StatusCard>
+          <div className="flex items-center gap-3">
+            <EmployeeAvatar name={session?.name ?? 'Personel'} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold">{session?.name ?? session?.id}</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Personel No: {session?.id} · Mağaza: {session?.authorizedStores?.[0] ?? 'DAH-MEC'}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Saat Dilimi: {session?.zone ?? 'Asia/Amman'}
+              </p>
+            </div>
+          </div>
+        </StatusCard>
+
+        <StatusCard title="Tema Tercihi">
+          <div className="grid grid-cols-3 gap-2">
+            {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
+              <ActionButton
+                key={m}
+                variant={theme === m ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setTheme(m)}
+              >
+                {m === 'system' ? 'Sistem' : m === 'light' ? 'Açık' : 'Koyu'}
+              </ActionButton>
+            ))}
+          </div>
+        </StatusCard>
+
+        <StatusCard title="Belgelerim">
+          <div className="space-y-2 text-xs">
+            {docs.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-center justify-between rounded-xl bg-[var(--bg-app)] p-2.5"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{doc.title}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {doc.category} · {doc.uploadedAt}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] text-[var(--text-secondary)] shrink-0">
+                  {doc.sizeLabel}
+                </span>
+              </div>
+            ))}
+          </div>
+        </StatusCard>
+
+        <StatusCard title="Hesap Güvenliği">
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] mb-3">
+            <Shield className="h-4 w-4 text-[var(--status-success)] shrink-0" />
+            <span>Oturumlar sunucu doğrulamalı ve şirket kapsamıyla izole edilmiştir.</span>
+          </div>
+          <ActionButton variant="danger" fullWidth onClick={logout}>
+            <LogOut className="h-4 w-4" />
+            Güvenli Çıkış
+          </ActionButton>
+        </StatusCard>
+      </div>
+    </div>
+  );
+}
