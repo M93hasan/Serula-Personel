@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { liveApiClient } from '@/services/apiClient';
 import { demoStore } from '@/services/demoStore';
 import {
   isDemoModeAvailable,
@@ -15,6 +16,7 @@ interface AuthContextValue {
   sessionExpired: boolean;
   isDemo: boolean;
   loginDemo: (username: string, password: string) => Promise<SessionResponse>;
+  loginLive: (username: string, password: string) => Promise<SessionResponse>;
   switchDemoRole: (role: UserRole, company?: string) => Promise<void>;
   refreshLiveSession: () => Promise<void>;
   logout: () => void;
@@ -65,6 +67,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return s;
   };
 
+  const loginLive = async (username: string, password: string): Promise<SessionResponse> => {
+    queryClient.clear();
+    setUsingDemoMode(false);
+    const s = await liveApiClient.login(username, password);
+    setSessionExpired(false);
+    setSession(s);
+    return s;
+  };
+
   const switchDemoRole = async (role: UserRole, company = 'cmp_dahab_demo'): Promise<void> => {
     if (!isDemoModeAvailable()) return;
     queryClient.clear();
@@ -83,6 +94,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    if (!isUsingDemoMode()) {
+      void liveApiClient.logout().catch(() => undefined);
+    }
     demoStore.logout();
     setUsingDemoMode(false);
     queryClient.clear();
@@ -98,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionExpired,
         isDemo: isUsingDemoMode(),
         loginDemo,
+        loginLive,
         switchDemoRole,
         refreshLiveSession,
         logout,

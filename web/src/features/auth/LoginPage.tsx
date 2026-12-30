@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,23 +10,34 @@ import { useAuth } from '@/app/AuthContext';
 import { useLanguage } from '@/app/LanguageContext';
 import { DEMO_ACCOUNTS } from '@/mocks/demoData';
 import { isDemoModeAvailable } from '@/services/serulaService';
-import { ApiClientError } from '@/services/apiClient';
+import { ApiClientError, liveApiClient } from '@/services/apiClient';
 import { useToast } from '@/components/ui/ToastNotification';
 
 const loginSchema = z.object({
-  username: z.string().min(3, 'Geçerli bir e-posta veya kullanıcı adı girin.'),
+  username: z.string().min(2, 'Geçerli bir kullanıcı adı girin.'),
   password: z.string().min(4, 'Şifre en az 4 karakter olmalıdır.'),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { loginDemo, refreshLiveSession, sessionExpired } = useAuth();
+  const { loginDemo, loginLive, sessionExpired } = useAuth();
   const { t, lang, toggleLang } = useLanguage();
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [liveAccounts, setLiveAccounts] = useState<
+    Array<{ id: string; name: string; role: string; storeId?: string }>
+  >([]);
   const demoAvailable = isDemoModeAvailable();
+
+  useEffect(() => {
+    if (demoAvailable) return;
+    liveApiClient
+      .getTestAccounts()
+      .then(setLiveAccounts)
+      .catch(() => setLiveAccounts([]));
+  }, [demoAvailable]);
 
   const {
     register,
@@ -48,8 +59,8 @@ export function LoginPage() {
         await loginDemo(values.username, values.password);
         showToast(lang === 'ar' ? 'تم فتح الجلسة التجريبية.' : 'Demo oturumu açıldı.', 'success');
       } else {
-        await refreshLiveSession();
-        showToast(lang === 'ar' ? 'تم التحقق من الجلسة.' : 'Oturum doğrulandı.', 'success');
+        await loginLive(values.username, values.password);
+        showToast(lang === 'ar' ? 'تم تسجيل الدخول بنجاح.' : 'Giriş başarılı.', 'success');
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -65,8 +76,13 @@ export function LoginPage() {
     setValue('password', password);
     setServerError(null);
     try {
-      await loginDemo(username, password);
-      showToast(lang === 'ar' ? 'تم بدء الجلسة التجريبية.' : 'Demo oturumu başlatıldı.', 'success');
+      if (demoAvailable) {
+        await loginDemo(username, password);
+        showToast(lang === 'ar' ? 'تم بدء الجلسة التجريبية.' : 'Demo oturumu başlatıldı.', 'success');
+      } else {
+        await loginLive(username, password);
+        showToast(lang === 'ar' ? 'تم تسجيل الدخول بنجاح.' : 'Giriş başarılı.', 'success');
+      }
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Giriş başarısız.');
     }
@@ -114,9 +130,9 @@ export function LoginPage() {
               </label>
               <input
                 id="login-username"
-                type="email"
+                type="text"
                 autoComplete="username"
-                placeholder="ornek@serula.site"
+                placeholder="saqer / wady / majid"
                 {...register('username')}
                 className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] px-3 text-sm"
               />
@@ -191,6 +207,34 @@ export function LoginPage() {
                           : acc.session.company === 'cmp_other_demo'
                             ? 'Şirket B (İzole)'
                             : t.roles.owner}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!demoAvailable && liveAccounts.length > 0 && (
+          <div className="mt-5 space-y-2">
+            <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              {lang === 'ar' ? 'حسابات الاختبار السريع (D1)' : 'Hızlı Test Girişi (D1)'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {liveAccounts.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => void quickDemoLogin(acc.id, '1234')}
+                  className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-start text-xs hover:bg-[var(--bg-muted)] cursor-pointer"
+                >
+                  <div className="font-semibold truncate">{acc.name}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    {acc.role === 'owner'
+                      ? t.roles.owner
+                      : acc.role === 'manager'
+                        ? t.roles.manager
+                        : t.roles.employee}
+                    {acc.storeId ? ` · ${acc.storeId}` : ''}
                   </div>
                 </button>
               ))}

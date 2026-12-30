@@ -126,6 +126,23 @@ export const liveApiClient = {
       body: serializedBody,
     });
   },
+
+  login(username: string, password: string): Promise<SessionResponse> {
+    return requestJson<SessionResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  },
+
+  logout(): Promise<{ ok: boolean }> {
+    return requestJson<{ ok: boolean }>('/auth/logout', {
+      method: 'POST',
+    });
+  },
+
+  getTestAccounts(): Promise<Array<{ id: string; name: string; role: string; storeId?: string }>> {
+    return requestJson<Array<{ id: string; name: string; role: string; storeId?: string }>>('/auth/test-accounts');
+  },
 };
 
 export function serializeEventBody(body: EventPostBody): string {
