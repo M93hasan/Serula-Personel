@@ -9,7 +9,7 @@ const start=Date.parse('2027-01-03T07:00Z')
 function fixture(t) {
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())
-  for(const path of ['migrations/0001_core','migrations/0002_operations','migrations/0003_ledger','seeds/dahab','seeds/dahab'])
+  for(const path of ['migrations/0001_core','migrations/0002_operations','migrations/0003_ledger','migrations/0004_edge','migrations/0005_review','seeds/dahab','seeds/dahab'])
     db.exec(readFileSync(new URL('../../db/'+path+'.sql',import.meta.url),'utf8'))
   db.exec(`INSERT INTO people(company,id,name,role) VALUES ('DAHAB','o','O','owner'),('DAHAB','m','M','manager'),('DAHAB','e','E','employee'),('DAHAB','x','X','employee');
   INSERT INTO assignments SELECT company,id,'DAH-MEC',0,9000000000000 FROM people;`)
@@ -151,5 +151,21 @@ test('migration runner applies the complete sequence once',async t=>{
   t.after(()=>db.close())
   migrate(db)
   migrate(db)
-  assert.equal(db.prepare('SELECT count(*) n FROM schema_history').get().n,4)
+  assert.equal(db.prepare('SELECT count(*) n FROM schema_history').get().n,5)
+})
+test('manual visit and missing break require review; closing requires pay and overtime review',async t=>{
+  const db=fixture(t),call=client(db,start+35*24*hour)
+  for(const [kind,starts,ends] of [['visit',start,start+hour*5],['break',start+hour,start+2*hour]]) {
+    const {id}=await call('/amendments','e',{store,kind,starts,ends,reason:'omitted'})
+    await call('/amendments','e',{store,id,action:'approve',reason:'ok'},403)
+    await call('/amendments','m',{store,id,action:'approve',reason:'ok'})
+  }
+  assert.equal((await call('/reports?store='+store,'e'))[0].net,4*hour)
+  const month='2027-01'
+  assert.equal((await call('/periods','o',{month},422)).error,'MISSING_PAYROLL')
+  await call('/payroll','o',{month,store,person:'e',method:'manual',confirmed:true,currency:'JOD',scale:3,amount:'5',reference:'ex'})
+  assert.equal((await call('/periods','o',{month},422)).error,'OVERTIME')
+  await call('/periods','o',{month,overtimeReviewed:true,reason:'reviewed'})
+  assert.equal(db.prepare('SELECT count(*) n FROM period_snapshots').get().n,1)
+  await call('/amendments','e',{store,kind:'visit',starts:start,ends:start+hour,reason:'test'},409)
 })

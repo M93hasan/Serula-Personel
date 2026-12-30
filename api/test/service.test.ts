@@ -11,6 +11,7 @@ function fixture(t,path=':memory:') {
   db.exec(readFileSync(new URL('../../db/migrations/0001_core.sql',import.meta.url),'utf8'))
   db.exec(readFileSync(new URL('../../db/migrations/0002_operations.sql',import.meta.url),'utf8'))
   db.exec(readFileSync(new URL('../../db/migrations/0003_ledger.sql',import.meta.url),'utf8'))
+  for(const m of ["0004_edge","0005_review"]) db.exec(readFileSync(new URL("../../db/migrations/"+m+".sql",import.meta.url),"utf8"))
   db.exec(`
     INSERT INTO companies(id) VALUES ('A'),('B');
     INSERT INTO stores(company,id,name,lat,lon,verified) VALUES

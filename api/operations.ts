@@ -1,3 +1,4 @@
+import { report } from './reports.ts'
 import { ledger } from './ledger.ts'
 import type { DatabaseSync,SQLInputValue } from 'node:sqlite'
 import { check,day,Problem,verify,distance } from './rules.ts'
@@ -30,6 +31,7 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
   const scope=[store,Number(manager),me] as const
   const visible='company=? AND store=? AND (? OR person=?)'
   const pending=()=>({
+    amendments:all("SELECT * FROM amendments WHERE "+visible+" AND status='pending'",...scope),
     leave:all('SELECT * FROM requests WHERE '+visible+" AND status='pending'",...scope),
     corrections:all('SELECT * FROM corrections WHERE '+visible+' AND approved_event IS NULL AND superseded IS NULL AND rejected IS NULL',...scope)
   })
@@ -40,6 +42,43 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
     absences:all("SELECT * FROM requests WHERE company=? AND status='approved' AND starts<? AND ends>?",to,from) as any[],
     closures:all("SELECT * FROM holidays WHERE company=? AND (store IS NULL OR store=?) AND kind='closed' AND starts<? AND ends>?",store,to,from) as any[]
   })
+  if(path==='/amendments') {
+    check(access,'FORBIDDEN')
+    if(!b) return all('SELECT * FROM amendments WHERE '+visible+' ORDER BY id DESC',...scope)
+    if(!b.action) {
+      unlocked(b as Span)
+      check(['visit','break'].includes(b.kind)&&label(b.reason,500)&&b.ends<=now&&
+        b.ends-b.starts<=dateMs&&assigned(me,b as Span),'AMENDMENT')
+      check(!one("SELECT 1 FROM amendments WHERE company=? AND person=? AND starts=? AND status='pending'",me,b.starts),'PENDING')
+      return {id:run('INSERT INTO amendments(company,person,store,starts,ends,kind,reason) VALUES(?,?,?,?,?,?,?)',
+        me,store,b.starts,b.ends,b.kind,b.reason).lastInsertRowid}
+    }
+    check(manager&&integer(b.id)&&label(b.reason,500)&&['approve','reject'].includes(b.action),'FORBIDDEN')
+    const q=one('SELECT * FROM amendments WHERE company=? AND store=? AND id=?',store,b.id)
+    check(q&&q.person!==me,'FORBIDDEN')
+    check(q.status==='pending','STALE_REQUEST')
+    const status=b.action==='approve'?'approved':'rejected'
+    if(status==='approved') {
+      unlocked(q as Span)
+      check(assigned(q.person,q as Span),'ASSIGNMENT')
+      const prev=one('SELECT action,store FROM events WHERE company=? AND person=? AND at<? ORDER BY at DESC LIMIT 1',q.person,q.starts)
+      const following=one('SELECT action,store FROM events WHERE company=? AND person=? AND at>? ORDER BY at LIMIT 1',q.person,q.ends)
+      check(!one('SELECT 1 FROM events WHERE company=? AND person=? AND at BETWEEN ? AND ?',q.person,q.starts,q.ends),'OVERLAP')
+      const visit=q.kind==='visit'
+      check(visit?(!prev||prev.action==='end')&&(!following||following.action==='start'):
+        prev&&prev.store===store&&['start','resume'].includes(prev.action)&&
+        (!following||following.store===store&&['pause','end'].includes(following.action)),'BAD_SEQUENCE')
+      check(!one("SELECT 1 FROM requests WHERE company=? AND person=? AND status='approved' AND starts<? AND ends>?",q.person,q.ends,q.starts),'LEAVE')
+      for(const [action,at] of [[visit?'start':'pause',q.starts],[visit?'end':'resume',q.ends]]) {
+        const seq=run('INSERT INTO events(company,person,store,action,at,recorded,actor,revision) VALUES(?,?,?,?,?,?,?,1)',
+          q.person,store,action,at,now,me).lastInsertRowid
+        if(!following) db.prepare('UPDATE corrections SET superseded=? WHERE company=? AND person=? AND superseded IS NULL AND rejected IS NULL AND approved_event IS NULL').run(seq,c,q.person)
+      }
+    }
+    db.prepare('UPDATE amendments SET status=?,reviewer=?,decision=? WHERE company=? AND id=?').run(status,me,b.reason,c,q.id)
+    notify(q.person,'amendment:'+status+':'+q.id)
+    return {id:q.id,status}
+  }
   if(path==='/announcements') {
     const list=()=>all(`SELECT a.*,s.at AS seen FROM (SELECT * FROM announcements WHERE company=?) a LEFT JOIN seen s
       ON a.id=s.announcement AND a.company=s.company AND s.person=?
@@ -134,7 +173,7 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
   function summary(id:string,team:boolean) {
     const args=[id,Number(team),me] as const
     const shifts=all("SELECT * FROM shifts WHERE "+visible+" AND state='published' AND starts<? AND ends>?",...args,end,start)
-    const events=all('SELECT person,action,at FROM events WHERE '+visible+' AND seq IN (SELECT max(seq) FROM events WHERE company=? GROUP BY person) AND action!=\'end\'',...args,c)
+    const events=all('SELECT person,action,at FROM events WHERE '+visible+' AND (person,at) IN (SELECT person,max(at) FROM events WHERE company=? GROUP BY person) AND action!=\'end\'',...args,c)
     const leave=all("SELECT person FROM requests WHERE "+visible+" AND status='approved' AND starts<=? AND ends>?",...args,now,now)
     const missing=shifts.filter(s=>s.starts<now&&!one("SELECT 1 FROM events WHERE company=? AND person=? AND store=? AND action='start' AND at>=? AND at<?",s.person,id,s.starts,s.ends))
     const waiting=one("SELECT count(*) n FROM requests WHERE "+visible+" AND status='pending'",...args).n+
@@ -156,7 +195,7 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
     check(integer(x.radius,1,10000)&&integer(x.age,1,600000)&&integer(x.accuracy,1,1000)&&integer(x.minimum,1,500)&&
       integer(x.active,0,1)&&(!b.hours||hours(b.hours))&&(!verified||
       (Number.isFinite(x.lat)&&Math.abs(x.lat)<=90&&Number.isFinite(x.lon)&&Math.abs(x.lon)<=180)),'STORE')
-    if(!x.active) check(!one("SELECT 1 FROM events WHERE company=? AND store=? AND action!='end' AND seq IN (SELECT max(seq) FROM events WHERE company=? GROUP BY person)",store,c),'OPEN')
+    if(!x.active) check(!one("SELECT 1 FROM events WHERE company=? AND store=? AND action!='end' AND (person,at) IN (SELECT person,max(at) FROM events WHERE company=? GROUP BY person)",store,c),'OPEN')
     run(`INSERT INTO stores(company,id,name,lat,lon,verified,radius,accuracy,age,active,minimum,address,map,hours)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(company,id) DO UPDATE SET name=excluded.name,
       lat=excluded.lat,lon=excluded.lon,verified=excluded.verified,radius=excluded.radius,accuracy=excluded.accuracy,
@@ -202,6 +241,13 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
     check(owner && site?.active,'FORBIDDEN')
     check(label(b.person)&&one('SELECT 1 FROM people WHERE company=? AND id=? AND active=1',b.person),'PERSON')
     unlocked(b as Span)
+    if(b.fromStore!=null) {
+      check(label(b.fromStore)&&b.fromStore!==store&&b.starts>=now,'TRANSFER')
+      check(!one("SELECT 1 FROM shifts WHERE company=? AND person=? AND store=? AND state!='cancelled' AND ends>?",b.person,b.fromStore,b.starts),'OVERLAP')
+      check(!one("SELECT 1 FROM events WHERE company=? AND person=? AND store=? AND action!='end' AND at=(SELECT max(at) FROM events WHERE company=? AND person=?)",b.person,b.fromStore,c,b.person),'OPEN')
+      const closed=db.prepare('UPDATE assignments SET ends=? WHERE company=? AND person=? AND store=? AND starts<? AND ends>?').run(b.starts,c,b.person,b.fromStore,b.starts,b.starts)
+      check(closed.changes===1,'ASSIGNMENT')
+    }
     check(!one('SELECT 1 FROM assignments WHERE company=? AND person=? AND store=? AND starts<? AND ends>?',b.person,store,b.ends,b.starts),'OVERLAP')
     run('INSERT INTO assignments VALUES(?,?,?,?,?)',b.person,store,b.starts,b.ends)
     return {person:b.person,store}
@@ -213,11 +259,22 @@ export function operations(db:DatabaseSync,c:string,me:string,role:string,now:nu
     check(now>=to,'OPEN')
     check(!one("SELECT 1 FROM requests WHERE company=? AND starts<? AND ends>? AND status='pending'",to,from)&&
       !one("SELECT 1 FROM corrections WHERE company=? AND proposed>=? AND proposed<=? AND approved_event IS NULL AND rejected IS NULL AND superseded IS NULL",from,to),'PENDING')
-    check(!one("SELECT 1 FROM events WHERE company=? AND action!='end' AND seq IN (SELECT max(seq) FROM events WHERE company=? AND at<? GROUP BY person)",c,to),'OPEN')
+    check(!one("SELECT 1 FROM events WHERE company=? AND action!='end' AND (person,at) IN (SELECT person,max(at) FROM events WHERE company=? AND at<? GROUP BY person)",c,to),'OPEN')
     check(!one(`SELECT 1 FROM shifts s WHERE company=? AND starts<? AND ends>? AND state='published'
       AND NOT EXISTS(SELECT 1 FROM events e WHERE e.company=s.company AND e.person=s.person AND e.store=s.store AND action='start' AND at>=s.starts AND at<s.ends)`,to,from),'MISSING')
     check(!one('SELECT 1 FROM locks WHERE company=? AND month=?',b.month),'LOCKED')
+    check(!one("SELECT 1 FROM amendments WHERE company=? AND status='pending' AND starts<? AND ends>?",to,from),'PENDING')
+    const participants=all(`SELECT DISTINCT person,store FROM events WHERE company=? AND at>=? AND at<?
+      UNION SELECT person,store FROM requests WHERE company=? AND status='approved' AND starts<? AND ends>?`,from,to,c,to,from)
+    const summary=participants.map(({person,store})=>{
+      const pay=one("SELECT id,currency,scale,units FROM ledger WHERE company=? AND person=? AND store=? AND month=? AND kind='payroll'",person,store,b.month)
+      check(pay,'MISSING_PAYROLL')
+      const actual=report(db,c,person,store,{starts:from,ends:to},now)
+      check(!actual.outsidePlan||(b.overtimeReviewed===true&&label(b.reason,500)),'OVERTIME')
+      return {person,store,pay,actual}
+    })
     run('INSERT INTO locks(company,month) VALUES(?,?)',b.month)
+    run('INSERT INTO period_snapshots VALUES(?,?,0,?,?,?)',b.month,me,now,JSON.stringify(summary))
     return {month:b.month,revision:0}
   }
   if(path==='/holidays') {
