@@ -62,3 +62,17 @@ Satış, ciro, satış primi, kasa/POS, stok, fiziksel parmak izi cihazı, süre
 
 ## 16. Açık kararlar
 Brüt/net ücret yöntemi, resmi bordro kapsamı, fazla mesai ve mola kuralları, bildirim kanalları, hosting, kesin ürün adı ve tasarım ayrıntıları. Bu belge kullanıcı tarafından düzenlenecektir.
+
+## 17. Ek işletme özellikleri
+- Mağazalar arası geçici görevlendirme: tarih aralığı, mağaza yetkisi ve vardiya kontrolü.
+- Vardiya takası: çalışanların kabulü ve müdür onayı; çakışma ve dinlenme kontrolü.
+- İzin bakiyesi: yıllık izin hak edişi, kullanım ve kalan günler; hastalık ve diğer izin kayıtları.
+- Maaş ödeme geçmişi: ödeme tarihi, kısmi ödeme, avans ve kalan bakiye; banka entegrasyonu zorunlu değildir.
+- Mağaza bazlı personel maliyeti: aylık karşılaştırma, net ücret ve işveren maliyeti ayrı gösterilir.
+- Otomatik vardiya önerisi: müsaitlik, izinler, çalışma kuralları ve mağaza ihtiyacı; müdür onayı olmadan yayınlanmaz.
+- Personel dosyası: sözleşme ve gerekli belgeler, sınırlı erişim ve saklama politikası.
+- İşlem geçmişi: kim, ne zaman, hangi kaydı değiştirdi; önceki ve yeni değerler yetkili kişilere görünür.
+- İşletme sahibi açılış ekranı: üç mağazanın bugün çalışan, beklenen, geç kalan, izinli ve eksik kayıtlı personeli tek bakışta; durumlar giriş kayıtlarına dayanır, sürekli GPS takibi yapılmaz.
+
+## 18. Cloudflare yayın planı (öneri)
+GitHub bağlantısı, Workers veya Pages ile web yayını, Workers API, D1 ilişkisel veritabanı ve gerekirse özel erişimli R2 belge depolaması değerlendirilecektir. Önerilen alan adı: personel.serula.site; kesin kullanıcı onayı ve DNS uygunluğu bekleniyor. Test ve üretim ortamları ayrılacak, gizli anahtarlar repoya yazılmayacak. HTTPS, erişim kontrolü, yedekleme ve yayın öncesi test zorunlu. Bu bölüm yalnızca planlamadır; Cloudflare kurulumu, DNS değişikliği, kodlama ve yayın henüz yapılmayacaktır.
