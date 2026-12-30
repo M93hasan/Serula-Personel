@@ -12,7 +12,7 @@ export function sunday(ms: number) {
   d.setUTCDate(d.getUTCDate() - d.getUTCDay())
   return d.toISOString().slice(0,10)
 }
-export type Site = {lat:number, lon:number, radius:number, verified:number}
+export type Site = {lat:number, lon:number, radius:number, verified:number,age?:number,accuracy?:number}
 export type Fix = {lat:number, lon:number, accuracy:number, sampled:number}
 export function distance(a: Site, b: Fix) {
   const rad = Math.PI/180
@@ -24,9 +24,9 @@ export function verify(site: Site, fix: Fix, now: number) {
   check(site.verified === 1, 'PIN_REQUIRED')
   check(fix && Number.isFinite(fix.lat) && Math.abs(fix.lat)<=90 &&
     Number.isFinite(fix.lon) && Math.abs(fix.lon)<=180, 'INVALID_FIX')
-  check(Number.isSafeInteger(fix.sampled) && fix.sampled<=now && now-fix.sampled<=60000,'STALE_FIX')
+  check(Number.isSafeInteger(fix.sampled) && fix.sampled<=now && now-fix.sampled<=(site.age??60000),'STALE_FIX')
   check(Number.isFinite(fix.accuracy) && fix.accuracy>0 &&
-    fix.accuracy<=Math.min(30,site.radius),'LOW_ACCURACY')
+    fix.accuracy<=Math.min(site.accuracy??30,site.radius),'LOW_ACCURACY')
   check(distance(site,fix)<=site.radius,'OUTSIDE')
 }
 export const next = {
@@ -72,3 +72,4 @@ export function totals(plan:Span[], actual:Interval[], holidays:Span[]=[]) {
   }
   return result
 }
+

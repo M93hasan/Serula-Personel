@@ -38,3 +38,54 @@ test('seed, invite, session lifecycle, isolation and disabled accounts',async t=
   assert.equal((await login()).status,401)
   assert.equal(JSON.stringify(db.prepare('SELECT * FROM accounts').all()).includes(password),false)
 })
+const store='DAH-MEC', hour=3600000
+function client(db,now=start) {
+  const serve=handler(db,()=>now)
+  let n=0
+  return async (path:string,id='m',body?:object,status=200)=>{
+    const r=await serve(new Request('https://test.invalid'+path,body?{
+      method:'POST',headers:{'Idempotency-Key':String(++n)},body:JSON.stringify(body)}:{}),{company:'DAHAB',id})
+    const value=await r.json()
+    assert.equal(r.status,status,path+' '+JSON.stringify(value))
+    return value
+  }
+}
+test('atomic roster, leave approval, private drafts, scope and generation',async t=>{
+  const db=fixture(t),call=client(db)
+  const s={person:'e',starts:start,ends:start+hour}
+  await call('/shifts','e',{store,...s},403)
+  await call('/shifts','m',{store,rows:[s,{...s,starts:start+100}]},409)
+  assert.equal((await call('/shifts?store='+store)).length,0)
+  const q=await call('/leave','e',{store,...s,kind:'paid',reason:'test'})
+  const decision={store,id:q.id,type:'leave',action:'approve',reason:'yes'}
+  await call('/approvals','e',decision,403)
+  await call('/approvals','m',decision)
+  await call('/approvals','m',decision,409)
+  await call('/shifts','m',{store,...s},422)
+  const plan=await call('/shifts/generate','m',{store,date:'2027-01-03',blockMinutes:360})
+  assert.equal(plan.proposed.length,14)
+  assert.notEqual(plan.proposed[0].person,'e')
+  assert.equal((await call('/shifts?store='+store)).length,0)
+  const shift={...s,starts:start+hour,ends:start+hour*2}
+  await call('/shifts','m',{store,...shift})
+  assert.equal((await call('/today','e')).shifts.length,0)
+  await call('/shifts','m',{store,...shift,state:'published'})
+  assert.equal((await call('/today','e')).shifts.length,1)
+  assert.equal((await call('/dashboard/owner','o')).stores.length,3)
+  await call('/dashboard/owner','m',undefined,403)
+  assert.equal((await call('/notifications','e')).length,2)
+  assert.equal((await call('/leave?store='+store,'x')).length,0)
+})
+test('monthly lock, store settings, people, temporary assignment and scoped GPS',async t=>{
+  const db=fixture(t),call=client(db)
+  await call('/periods','m',{month:'2026-12'},403)
+  await call('/periods','o',{month:'2026-12'})
+  await call('/holidays','o',{kind:'closed',name:'test',starts:start-5*86400000,ends:start},409)
+  await call('/stores','o',{store:'new',name:'New',lat:0,lon:0,verified:true})
+  const {person}=await call('/people','o',{name:'Example'})
+  await call('/assignments','o',{store:'new',person,starts:start,ends:start+hour})
+  const matches=await call('/geolocation',person,{fix:{sampled:start,lat:0,lon:0,accuracy:5}})
+  assert.equal(matches[0].store,'new')
+  await call('/dashboard/manager?store=new','m',undefined,403)
+  assert.equal((await call('/audit','o')).length,4)
+})

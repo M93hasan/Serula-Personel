@@ -9,8 +9,9 @@ function fixture(t,path=':memory:') {
   const db=new DatabaseSync(path)
   t.after(()=>db.close())
   db.exec(readFileSync(new URL('../../db/migrations/0001_core.sql',import.meta.url),'utf8'))
+  db.exec(readFileSync(new URL('../../db/migrations/0002_operations.sql',import.meta.url),'utf8'))
   db.exec(`
-    INSERT INTO companies VALUES ('A'),('B');
+    INSERT INTO companies(id) VALUES ('A'),('B');
     INSERT INTO stores(company,id,name,lat,lon,verified) VALUES
       ('A','one','Test 1',0,0,1),('A','two','Test 2',0,0,0),
       ('A','three','Test 3',0,0,1),('B','one','Other',0,0,1);
@@ -129,3 +130,4 @@ test('Two independent SQLite connections commit one event',async t=>{
   for(const [result] of await Promise.all(results)) assert.deepEqual(result,{seq:1,at:1000})
   assert.equal(db.prepare('SELECT count(*) n FROM events').get().n,1)
 })
+

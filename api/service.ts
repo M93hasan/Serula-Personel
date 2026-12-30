@@ -1,3 +1,4 @@
+import { operations } from './operations.ts'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { check, day, next, Problem, split, sunday, verify, zone } from './rules.ts'
@@ -7,7 +8,7 @@ type Principal = {company:string, id:string}
 type Command = {store:string, action:string, fix:Fix, proposed:number, reason:string, id:number, revision?:boolean}
 type Event = {seq:number, store:string, action:keyof typeof next, at:number}
 type Actor = {role:string, payroll:number}
-type Correction = {person:string, store:string, proposed:number, last_seq:number, approved_event:number|null}
+type Correction = {person:string, store:string, proposed:number, last_seq:number,rejected:string|null, approved_event:number|null}
 
 // The host supplies a verified principal. Never derive this argument from request JSON.
 export function handler(db:DatabaseSync, clock=Date.now) {
@@ -34,20 +35,22 @@ export function handler(db:DatabaseSync, clock=Date.now) {
     if(!body) {
       if(path==='/session') return {company:c,id:me,role:actor.role,zone,
         payroll:owner || (actor.role==='manager' && actor.payroll===1)}
-      if(path==='/stores') return all('SELECT id,name,verified FROM stores WHERE company=?',c)
-        .filter(s=>owner || assigned(me,String(s.id),now))
+      if(path==='/stores') return all('SELECT id,name,verified,active,address,map,hours,minimum,radius,age,accuracy FROM stores WHERE company=?',c)
+        .filter(s=>owner || (s.active && assigned(me,String(s.id),now)))
       if(path==='/today') {
-        const shifts=all('SELECT store,starts,ends FROM shifts WHERE company=? AND person=?',c,me)
+        const shifts=all('SELECT store,starts,ends FROM shifts WHERE company=? AND person=? AND state=\'published\'',c,me)
           .filter(s=>day(Number(s.starts))<=day(now) && day(Number(s.ends)-1)>=day(now))
         return {date:day(now),week:sunday(now),shifts,allowed,activeStore:allowed.includes('start')?null:current?.store}
       }
+      if(!['/people','/corrections','/timesheet'].includes(path))
+        return operations(db,c,me,actor.role,now,url,null,manages)
       const store=url.searchParams.get('store')
       check(store && (manages(store)||assigned(me,store,now)),'FORBIDDEN')
       if(path==='/people') return all(
         'SELECT id,name FROM people WHERE company=? AND active=1',c)
         .filter(r=>(manages(store)||r.id===me) && assigned(String(r.id),store,now))
       if(path==='/corrections') return all(
-        'SELECT id,person,proposed,reason,requested,approved_event,superseded FROM corrections WHERE company=? AND store=? AND (? OR person=?)',
+        'SELECT id,person,proposed,reason,requested,approved_event,superseded,rejected FROM corrections WHERE company=? AND store=? AND (? OR person=?)',
         c,store,Number(manages(store)),me)
       if(path==='/timesheet') {
         const id=url.searchParams.get('person')??me
@@ -61,7 +64,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
           for(const [date,ms] of Object.entries(split({starts:Number(prev.at),ends:Number(events[i].at)})))
             target[date]=(target[date]??0)+ms
         }
-        const planned=all('SELECT starts,ends FROM shifts WHERE company=? AND person=? AND store=?',c,id,store)
+        const planned=all('SELECT starts,ends FROM shifts WHERE company=? AND person=? AND store=? AND state=\'published\'',c,id,store)
         return {events,planned,work,breaks,incomplete:!!events.length && events.at(-1)?.action!=='end'}
       }
       throw new Problem('NOT_FOUND')
@@ -91,19 +94,19 @@ export function handler(db:DatabaseSync, clock=Date.now) {
         (action==='start'||current.store===store))),'BAD_SEQUENCE')
       check(!locked(action==='start'?now:current!.at,now).length,'LOCKED')
       if(action==='start'||action==='end') {
-        const site=one<Site>('SELECT * FROM stores WHERE company=? AND id=?',c,store)
+        const site=one<Site>('SELECT * FROM stores WHERE company=? AND id=? AND active=1',c,store)
         check(site,'FORBIDDEN')
         verify(site,fix,now)
       }
       result={seq:append(me,store,action,now),at:now}
-      if(current) run('UPDATE corrections SET superseded=? WHERE last_seq=? AND approved_event IS NULL',result.seq,current.seq)
+      if(current) run('UPDATE corrections SET superseded=? WHERE last_seq=? AND approved_event IS NULL AND rejected IS NULL',result.seq,current.seq)
     } else if(path==='/corrections') {
       const {proposed,reason}=body
       check(current && allowed.includes('end') && Number.isSafeInteger(proposed) &&
         proposed>current.at && proposed<=now && typeof reason==='string' &&
         reason.trim().length>0 && reason.length<=500,'INVALID_CORRECTION')
       check(assigned(me,current.store,proposed),'FORBIDDEN')
-      check(!one('SELECT 1 FROM corrections WHERE last_seq=? AND approved_event IS NULL',current.seq),'PENDING')
+      check(!one('SELECT 1 FROM corrections WHERE last_seq=? AND approved_event IS NULL AND rejected IS NULL',current.seq),'PENDING')
       result={id:run('INSERT INTO corrections(company,person,store,last_seq,proposed,reason,requested) VALUES(?,?,?,?,?,?,?)',
         c,me,current.store,current.seq,proposed,reason.trim(),now).lastInsertRowid}
     } else if(path==='/approve') {
@@ -111,7 +114,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
       const q=one<Correction>('SELECT * FROM corrections WHERE company=? AND id=?',c,body.id)
       check(q && manages(q.store) && q.person!==me,'FORBIDDEN')
       const event=last(q.person)
-      check(!q.approved_event && event && event.seq===q.last_seq,'STALE_REQUEST')
+      check(!q.approved_event && !q.rejected && event && event.seq===q.last_seq,'STALE_REQUEST')
       check(assigned(q.person,q.store,q.proposed),'FORBIDDEN')
       const months=locked(event.at,q.proposed)
       check(!months.length || (owner && body.revision===true),'LOCKED')
@@ -119,7 +122,15 @@ export function handler(db:DatabaseSync, clock=Date.now) {
       const seq=append(q.person,q.store,'end',q.proposed,Number(months.length>0))
       run('UPDATE corrections SET approved_event=? WHERE id=? AND company=?',seq,body.id,c)
       result={seq,at:q.proposed}
-    } else throw new Problem('NOT_FOUND')
+      run("INSERT INTO notices(company,person,at,message) VALUES(?,?,?,?)",c,q.person,now,'correction:approved:'+body.id)
+    } else result=operations(db,c,me,actor.role,now,url,body,manages)
+    if(path!=='/geolocation' && path!=='/shifts/generate') {
+      const details=Object.fromEntries(['action','person','month','id','starts','ends','state','type','reason','revision']
+        .filter(k=>typeof (body as any)[k]==='string'||typeof (body as any)[k]==='number'||typeof (body as any)[k]==='boolean')
+        .map(k=>[k,(body as any)[k]]))
+      run('INSERT INTO audit(company,actor,store,at,operation,details) VALUES(?,?,?,?,?,?)',
+        c,me,typeof body.store==='string'?body.store:null,now,path,JSON.stringify({details,result}))
+    } else return result
     run('INSERT INTO receipts VALUES(?,?,?,?,?)',c,me,key,hash,JSON.stringify(result))
     return result
   }
@@ -142,7 +153,7 @@ export function handler(db:DatabaseSync, clock=Date.now) {
       if(!(err instanceof Problem)) return reply({error:'INTERNAL'},500)
       const code=err.message
       return reply({error:code},code==='FORBIDDEN'?403:code==='NOT_FOUND'?404:
-        ['KEY_REUSED','BAD_SEQUENCE','STALE_REQUEST','PENDING','LOCKED'].includes(code)?409:422)
+        ['KEY_REUSED','BAD_SEQUENCE','STALE_REQUEST','PENDING','LOCKED','OVERLAP','OPEN','MISSING','REST','WEEKLY_LIMIT','DAILY_LIMIT'].includes(code)?409:422)
     }
   }
 }
