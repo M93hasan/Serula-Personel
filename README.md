@@ -174,3 +174,54 @@ MIT adayları dahil hiçbir dosya şu anda kopyalanmamıştır. Doğrudan kod ku
 - KVKK, konum ve belge saklama süreleri, yetkili erişim, asgari veri ve yedekleme kapsamı netleştirilir. Üretim verisi ile test verisi ayrılır. Otomatik vardiya önerisi, ödeme defteri, çoklu şirket yalıtımı ve Türkiye bordrosu Serula'ya özgü geliştirmelerdir; incelenen projelerde tüm bu kapsamın eksiksiz ve hazır olduğu iddia edilmez.
 - Kaynak kod kullanma kararı verilirse önce lisans kontrolü, bağımlılık ve güvenlik incelemesi, sonra ayrı PR ve test. Her adaptasyon için kaynak commit/dosya ile Serula hedefi ve değişiklik gerekçesi belgelenir.
 - Bu güncelleme yalnız README planıdır; kodlama, Cloudflare kurulumu, DNS değişikliği ve yayın yapılmadı. Kullanıcının açık “işe başla” talimatı bekleniyor.
+
+
+## 22. İlk işletme — DAHAB GROUP / DAHAB SHOES (Ürdün)
+
+Kullanıcının verdiği [DAHAB SHOES web sitesi](https://dahab-shoes.com/collections/shoes) ve şirketin resmî mağaza sayfaları 30.12.2026 tarihinde incelendi. İlk şirket ve üç fiziksel şube için başlangıç kayıtları aşağıdaki bilgilerden hazırlanacaktır. Gerçek personel bilgileri ve maaşlar web sitesinden alınamaz; yönetici tarafından girilecektir.
+
+### 22.1 Şirket profili
+
+- İşletme/marka: DAHAB GROUP / DAHAB SHOES (şirketin kendi tanıtım sayfasındaki isim; resmi tescilli unvan ve kayıt numarası henüz doğrulanmadı).
+- Faaliyet: ayakkabı, çanta ve aksesuar perakendeciliği.
+- Ülke: Ürdün (JO), saat dilimi: Asia/Amman.
+- Web: https://dahab-shoes.com/
+- Genel iletişim adresi: Boulevard Al Abdali, Abdali Mall, Amman 11190, Jordan.
+- Genel telefon/WhatsApp: +962 7 7770 5700.
+- İkinci telefon: +962 7 7770 5703.
+- Genel e-posta: shop@dahab-shoes.com.
+- Site ürün fiyatlarında kullanılan para birimi: Ürdün dinarı (JOD); ücretlerin para birimi ve bordro mevzuatı ayrıca kullanıcı ve muhasebeci tarafından doğrulanacaktır.
+- Marka adı şirket profilinde gösterilebilir; logo, kurumsal görsel varlıklar ve markalı arayüz yalnızca kullanım izni doğrulandığında kullanılır. Ürün kataloğu, satış, prim, sipariş ve stok entegrasyonu kapsam dışıdır.
+
+### 22.2 Üç başlangıç mağazası
+
+Tüm saatler mağazanın yerel Amman saatidir. Şube kodları Serula için önerilen iç tanımlayıcılardır; DAHAB tarafından verilmiş resmî kodlar değildir.
+
+| İç kod | Mağaza | Adres | Cumartesi–Perşembe | Cuma | Markanın harita bağlantısı |
+|---|---|---|---|---|---|
+| DAH-IRB | DAHAB Irbid | Pr. Hasan St. (Prince Hasan Street), Irbid, Jordan; bina numarası teyit edilmeli | 09:30–00:00 (sonraki gün) | 13:00–00:00 (sonraki gün) | [Google Maps](https://maps.app.goo.gl/CY5DS2AuoFrRSTZs6) |
+| DAH-MEC | DAHAB Mecca Mall | Mecca St., Mecca Mall, Amman, Jordan; 1. kat, F1-55 | 10:00–22:00 | 12:00–22:00 | [Google Maps](https://maps.app.goo.gl/7xrzAVdWrjJPmJP57) |
+| DAH-ABD | DAHAB Abdali Mall | Boulevard Al Abdali, Abdali Mall, Amman 11190, Jordan; 2. kat | 10:00–22:00 | 13:00–22:30 | [Google Maps](https://maps.app.goo.gl/d32q3ELWU6wJYCmU8) |
+
+Saatler DAHAB'ın kendi mağaza sayfasından alınmıştır. Abdali Mall'un kendi dizininde cuma için farklı saat (12:00–23:30) gösterilmektedir; başlangıç değeri olarak marka sayfası tercih edilir, işletme yöneticisi teyit edip değiştirebilir. Her mağaza haftanın yedi günü açık olarak listelendiğinden, Ürdün takvimindeki cuma/cumartesi hafta sonu işareti mağazanın kapalı olduğu veya personelin izinli olduğu anlamına gelmez.
+
+### 22.3 Başlangıç veri kaydı ve konum kontrolü
+
+- İlk şirket hesabında düzenlenebilir üç mağaza kaydı açılması planlanır; adres, kaynak URL, açılış/kapanış, saat dilimi, özel gün istisnası ve değişiklik tarihi alanları bulunur.
+- Irbid gece yarısı kapanışını ertesi takvim gününün 00:00 saati olarak işler. Planlanan mağaza açık süresi bireysel personel vardiyası değildir; vardiyalar ve mola kuralları ayrıca tanımlanır.
+- Her mağazanın kesin enlem/boylamı şu anda doğrulanmadı. Resmî harita bağlantılarının kısa URL'leri kaydedildi ancak hedef koordinatları çözümlenemedi. Sayısal konumlar tahmin edilmeyecek; yetkili yönetici harita pinini ve mağaza içi GPS doğruluğunu yerinde teyit etmeden geofence aktif edilmeyecektir. AVM katı GPS ile güvenilir biçimde ayırt edilemez; 50 m önerilen başlangıç yarıçapı sahada doğrulanıp düzenlenebilir.
+- Ramazan, bayram, AVM özel çalışma saatleri ve olağanüstü kapanışlar için tarih bazlı istisna kaydı; mağaza müdürü yetkisi ve değişiklik geçmişi.
+- Mağaza başına gerçek personel sayısı, müdür adı, bireysel çalışma süreleri, maaşlar, asgari vardiya kadrosu ve iş sözleşmeleri yönetici tarafından tamamlanır. Bunlar kamusal site bilgisi değildir.
+- Kullanıcı arayüzünün dili Türkçe olarak kalır; Arapça/İngilizce desteği ayrı onayla eklenebilir. İlk sürüm web tabanlıdır.
+
+### 22.4 Kaynaklar
+
+- [DAHAB mağazaları ve çalışma saatleri](https://dahab-shoes.com/pages/dahab-stores)
+- [DAHAB şube haritaları](https://dahab-shoes.com/pages/site-map)
+- [Şirket tanıtımı](https://dahab-shoes.com/pages/about-us)
+- [İletişim](https://dahab-shoes.com/pages/contact-us) ve [işletme adresi](https://dahab-shoes.com/policies/terms-of-service)
+- [Mecca Mall mağaza dizini — F1-55](https://meccamall.jo/product/dahab/)
+- [Abdali Mall mağaza dizini](https://www.abdalimall.com/node/266)
+- Irbid cadde adresi: Google Maps işletme kaydı ve DAHAB'ın yukarıdaki Irbid harita bağlantısı; bina numarası doğrulanmadı.
+
+Bu bilgiler planlama/başlangıç veri gereksinimidir. Uygulama kodu, veritabanı, Cloudflare ve DNS değişiklikleri bu güncellemenin kapsamına girmez.
